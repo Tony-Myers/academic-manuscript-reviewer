@@ -43,6 +43,7 @@
   .reasoning-choice select { font-size: 0.78rem; margin-left: 0.25rem; }
   .print-bar { margin: 0 0 10px; }
   .print-link { display: inline-block; text-decoration: none; }
+  .model-management-note { padding: 6px 24px; font-size: 0.78rem; color: var(--text-muted); background: var(--surface); border-bottom: 1px solid var(--border); }
   .restart-note { min-width: 92px; max-width: 220px; font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); background: var(--surface-alt); flex-shrink: 0; }
   .tab { padding: 9px 22px; font-size: 0.82rem; font-weight: 500; color: var(--text-muted); cursor: pointer; border: none; background: none; border-bottom: 2px solid transparent; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; transition: all 0.15s; }
@@ -267,6 +268,19 @@
   .review-setup > summary { cursor: pointer; padding: 8px 24px; font-weight: 600; font-size: 13px; list-style-position: inside; }
   .review-setup:not([open]) > summary { color: var(--text-muted); }
   .review-workspace { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .panel, .review-layout { min-height: 0; min-width: 0; }
+  .upload-area > div { max-width: 100%; min-width: 0; }
+  #reviewAdvanced .reasoning-choice { display: block; margin: 8px 0; }
+  #reviewAdvanced select, #appraisalPathway { max-width: 100%; }
+  #effectiveReviewConfiguration { overflow-wrap: anywhere; line-height: 1.5; margin-top: 12px; font-size: .82rem; }
+  @media (max-width: 700px) {
+    .review-layout { overflow-y: auto; }
+    .review-setup { max-height: none; overflow: visible; }
+    .review-workspace { flex: 1 0 220px; }
+    .upload-area { padding: 16px; align-items: stretch; }
+    .drop-zone, input[type=file] { max-width: 100%; min-width: 0; }
+  }
+
   .ws-toolbar { display: none; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--surface); font-size: 12px; }
   .review-workspace.has-review .ws-toolbar { display: flex; }
   .ws-toolbar .ws-title { font-weight: 600; margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 50%; }
@@ -299,7 +313,8 @@
   <div class="header-right">
     <label class="field-label" for="modelSelect">Model:</label>
     <select class="model-select" id="modelSelect"></select>
-    <button class="btn-secondary" id="restartBtn" onclick="restartWithSelectedModel()">Restart</button>
+    <button class="btn-secondary" id="refreshModelsBtn" onclick="refreshModelList()" title="Look again for downloaded models (nothing is loaded or stopped)">Refresh Models</button>
+    <button class="btn-secondary" id="restartBtn" onclick="restartWithSelectedModel()" title="Replace the model in the model server with the selected model (only for a model server the launcher verifiably owns)">Switch Model Server</button>
     <span class="restart-note" id="restartNote"></span>
     <span id="generalChatControls" style="display:none">
     <label class="field-label" for="maxTokens">Tokens:</label>
@@ -310,6 +325,7 @@
     <div class="status"><div class="dot" id="statusDot"></div><span id="statusText">Checking...</span></div>
   </div>
 </header>
+<div class="model-management-note" id="modelManagementNote" hidden></div>
 
 <div class="tabs">
   <!-- Two visible tabs. The general chat panel and its routes are kept for
@@ -409,7 +425,15 @@
       <div>
         <button class="btn" id="reviewBtn" onclick="startReview()" disabled>Start review</button>
         <button class="btn-secondary" id="cancelReviewBtn" onclick="cancelReview()" style="display:none">Cancel review</button>
-        <label class="reasoning-choice" for="reasoningMode" title="Thinking mode lets the model reason before writing. Slower. Untested against instruct mode -- alternate them and compare.">
+        <label class="reasoning-choice" for="appraisalPathway">Review method:
+          <select id="appraisalPathway" onchange="updateReviewConfiguration()">
+            <option value="current">Established review — Multi-stage</option>
+            <option value="integrated">Integrated review — Whole-manuscript</option>
+          </select>
+        </label>
+        <p id="reviewMethodExplanation">Established review examines the manuscript through multiple stages. Integrated review uses one principal whole-manuscript appraisal, with possible recovery and visual-processing requests.</p>
+        <details id="reviewAdvanced"><summary>Advanced settings</summary>
+        <label class="reasoning-choice" for="reasoningMode" title="Model support varies. Integrated review requests medium reasoning independently of this control.">
           Reasoning:
           <select id="reasoningMode">
             <option value="1" selected>Thinking (default)</option>
@@ -417,6 +441,7 @@
             <option value="synthesis">Thinking: synthesis only</option>
           </select>
         </label>
+        <label class="reasoning-choice"><input type="checkbox" id="integratedNumbers"> Selective numerical checks (integrated only)</label>
         <label class="reasoning-choice" for="visionMode" title="Vision re-reads a table from its page image when the text layer looks damaged. Slower on papers with many tables. Was previously a server start-up flag.">
           Vision
           <select id="visionMode">
@@ -426,8 +451,12 @@
           </select>
         </label>
         <label class="reasoning-choice" for="developmentMode" title="Retain and expose the detailed local development trace for this review. Does not change the scientific review.">
-          <input type="checkbox" id="developmentMode"> Development mode
+          <input type="checkbox" id="developmentMode"> Retain development diagnostics
         </label>
+        <p>Numerical checks are deterministic and cover only supported analyses. Visual-processing capability does not establish that any page was examined.</p>
+        </details>
+        <div id="effectiveReviewConfiguration" role="status" aria-live="polite">Checking effective configuration…</div>
+        <div id="integratedEligibility" role="status" aria-live="polite" style="display:none; margin-top:6px; font-size:12px; padding:6px 8px; border:1px solid var(--border); border-radius:6px;"></div>
       </div>
     </div>
     <details class="saved-reviews" id="savedReviews" open style="max-width:780px; width:100%; box-sizing:border-box; margin:0 auto 12px; padding:8px 12px; border:1px solid var(--border); border-radius:6px;">
@@ -569,24 +598,57 @@ function describeServerStatus(s, restarting) {
 // Restart is offered only where this app may act: a managed llama-server, or
 // an app started by scripts/qwen_service.sh. An external server is never
 // restarted from here, so its selector shows what it reports and is locked.
+// An external server is never restarted from here. Its selector shows what
+// the server reports first; discovered models follow, and choosing one shows
+// the command to run yourself after stopping your server (it is never run
+// here), then the selector returns to the reported model.
+function externalModelLabel(s) {
+  return (s && s.loaded_model) || (s && s.connection === 'unreachable' ? 'External server unreachable' : 'Model not reported');
+}
+
 function applyRestartAvailability(s) {
   if (!s) return;
   const btn = document.getElementById('restartBtn');
   const select = document.getElementById('modelSelect');
   const allowed = !!s.restart_available;
   btn.style.display = allowed ? '' : 'none';
-  if (!isRestarting) select.disabled = !allowed;
-  select.title = allowed ? '' : (s.restart_unavailable_reason || '');
-  if (s.mode === 'external') {
-    const label = s.loaded_model || (s.connection === 'unreachable' ? 'External server unreachable' : 'Model not reported');
-    if (select.options.length !== 1 || select.options[0].textContent !== label) {
+  showModelManagementNote(s);
+  // The selector's form depends on whether switching is allowed; rebuild it
+  // when the controller's decision changes (for example, another reviewer
+  // application stopped).
+  if (modelListing && !isRestarting && s.mode !== 'in-process'
+      && !!modelListing.restart_available !== allowed) {
+    modelListing.restart_available = allowed;
+    loadModelChoices();
+  }
+  if (s.mode === 'external' && !allowed) {
+    const label = externalModelLabel(s);
+    const first = select.options[0];
+    if (!first || first.value !== '') {
       select.innerHTML = '';
       const opt = document.createElement('option');
       opt.value = ''; opt.textContent = label;
       select.appendChild(opt);
+    } else if (first.textContent !== label) {
+      first.textContent = label;
     }
+    if (!isRestarting) select.disabled = select.options.length < 2;
+    select.title = s.restart_unavailable_reason || '';
     modelChoicePending = false;
+    return;
   }
+  if (!isRestarting) select.disabled = !allowed;
+  select.title = allowed ? '' : (s.restart_unavailable_reason || '');
+}
+
+// Why Switch Model Server is not offered, in the controller's own words (the
+// same explanation the native launcher shows).
+function showModelManagementNote(s) {
+  const el = document.getElementById('modelManagementNote');
+  if (!el) return;
+  const reason = (s && !s.restart_available && s.mode !== 'in-process') ? (s.restart_unavailable_reason || '') : '';
+  el.hidden = !reason;
+  el.textContent = reason ? 'Model switching is unavailable: ' + reason : '';
 }
 
 async function checkServer() {
@@ -602,6 +664,7 @@ async function checkServer() {
   statusText.textContent = view.text;
   statusText.title = view.title;
   applyRestartAvailability(s);
+  relabelModelOptions();
   if (s && s.model_state === 'loaded') {
     const currentModel = s.configured_model_id || s.loaded_model || 'connected';
     refreshVisionStatus(statusText, view.text, view.title);
@@ -619,6 +682,8 @@ function setRestartNote(text, isError) {
 
 function setControlsDisabled(disabled) {
   document.getElementById('restartBtn').disabled = disabled;
+  const refreshBtn = document.getElementById('refreshModelsBtn');
+  if (refreshBtn) refreshBtn.disabled = disabled;
   document.getElementById('modelSelect').disabled = disabled;
   document.getElementById('sendBtn').disabled = disabled || isGenerating;
   refreshReviewButton(disabled);
@@ -639,7 +704,7 @@ function refreshReviewButton(forceDisabled) {
     : forceDisabled;
   btn.disabled = !!blocked || !!activeReviewJobId || !selectedFile || modelChoicePending;
   btn.title = modelChoicePending
-    ? 'Press Restart first: the selected model is not the one that is loaded'
+    ? 'Press Switch Model Server first: the selected model is not the one that is loaded'
     : '';
 }
 
@@ -647,7 +712,7 @@ function syncSelectedModel(currentModel) {
   const select = document.getElementById('modelSelect');
   if (!select.options.length) return;
   select.dataset.currentModel = currentModel;
-  const match = [...select.options].find(o => o.dataset.model === currentModel);
+  const match = [...select.options].find(o => o.dataset.model === currentModel && !o.dataset.external);
   if (!match || isRestarting) return;
   if (select.value === match.value) {
     if (modelChoicePending) {
@@ -657,29 +722,107 @@ function syncSelectedModel(currentModel) {
     return;
   }
   if (modelChoicePending) {
-    setRestartNote('Press Restart to load ' + (select.selectedOptions[0]?.textContent || 'this model'));
+    setRestartNote('Press Switch Model Server to load ' + (select.selectedOptions[0]?.textContent || 'this model'));
     return;
   }
   select.value = match.value;
 }
 
-async function loadModelChoices() {
+// How one discovered model is shown in the selector. Pure, so the wording
+// can be tested. Vision is "unverified" when a projector sits beside the
+// model: only the server can confirm image input, after loading.
+function describeModelOption(m, currentModel, lastSelected) {
+  const parts = [m.label || m.model];
+  if (m.vision === 'unverified') parts.push('+ vision projector');
+  let text = parts.join(' ');
+  if (currentModel && m.model === currentModel) text += ' (loaded)';
+  else if (lastSelected && m.model === lastSelected) text += ' (last selected)';
+  const lines = [m.model];
+  if (m.repo) lines.push('Repository: ' + m.repo);
+  if (m.source) lines.push('Found in: ' + m.source);
+  if (m.parts > 1) lines.push(m.parts + ' parts, loaded as one model');
+  if (m.size_bytes) lines.push((m.size_bytes / 1e9).toFixed(1) + ' GB on disk');
+  if (m.vision_detail) lines.push(m.vision_detail);
+  return { text, title: lines.join('\n') };
+}
+
+// What the page says about a model list: how many were found and how many
+// were left out (an interrupted download, a missing part), with reasons.
+function modelListNote(d) {
+  const excluded = (d && d.excluded) || [];
+  if (!excluded.length) return { text: '', title: '' };
+  const folders = excluded.filter(e => e.reason === 'configured directory not found');
+  const models = excluded.length - folders.length;
+  const words = [];
+  if (models) words.push(models + ' model' + (models === 1 ? '' : 's') + ' not offered (incomplete or unreadable)');
+  if (folders.length) words.push(folders.length + ' configured folder' + (folders.length === 1 ? '' : 's') + ' not found');
+  return { text: words.join('; '),
+           title: excluded.map(e => (e.label || e.path) + ': ' + e.reason).join('\n') };
+}
+
+// The model id the server has confirmed loaded, or '' while loading, after a
+// failure or when unreachable: "(loaded)" is never shown early.
+function confirmedModelId(s) {
+  return (s && s.model_state === 'loaded') ? (s.configured_model_id || '') : '';
+}
+
+function relabelModelOptions() {
+  if (!modelListing || (modelListing.mode === 'external' && !modelListing.restart_available)) return;
+  const loaded = confirmedModelId(lastServerStatus);
+  for (const opt of document.getElementById('modelSelect').options) {
+    const m = (modelListing.models || []).find(x => x.id === opt.value);
+    if (m) opt.textContent = describeModelOption(m, loaded, modelListing.last_selected).text;
+  }
+}
+
+function externalSwitchNote(m) {
+  if (!m || !m.external_command)
+    return 'This app does not stop or restart an external llama-server. Restart it yourself with the model you want; this page detects the change.';
+  return 'This app does not stop an external llama-server. To use ' + (m.label || m.model)
+    + ', stop your server yourself, then run: ' + m.external_command;
+}
+
+let modelListing = null;
+
+async function loadModelChoices(refresh) {
   const select = document.getElementById('modelSelect');
   try {
-    const r = await fetch(BASE + '/api/models/aliases', { signal: AbortSignal.timeout(3000) });
+    const r = await fetch(BASE + (refresh ? '/api/models/refresh' : '/api/models/aliases'),
+      refresh ? { method: 'POST', signal: AbortSignal.timeout(30000) } : { signal: AbortSignal.timeout(10000) });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
-    if (d.mode === 'external') {
-      applyRestartAvailability(lastServerStatus || { mode: 'external', restart_available: false,
-        restart_unavailable_reason: d.restart_unavailable_reason });
-      return;
+    modelListing = d;
+    if (d.mode === 'external' && !d.restart_available) {
+      const status = lastServerStatus || { mode: 'external', restart_available: false,
+        restart_unavailable_reason: d.restart_unavailable_reason };
+      select.innerHTML = '';
+      const reported = document.createElement('option');
+      reported.value = ''; reported.textContent = externalModelLabel(status);
+      select.appendChild(reported);
+      const gguf = (d.models || []).filter(m => m.external_command);
+      if (gguf.length) {
+        const group = document.createElement('optgroup');
+        group.label = 'Start your server with another model';
+        for (const m of gguf) {
+          const view = describeModelOption(m, '', d.last_selected);
+          const opt = document.createElement('option');
+          opt.value = m.id; opt.dataset.model = m.model; opt.dataset.external = '1';
+          opt.textContent = view.text; opt.title = view.title;
+          group.appendChild(opt);
+        }
+        select.appendChild(group);
+      }
+      applyRestartAvailability(status);
+      return d;
     }
     select.innerHTML = '';
     for (const m of d.models || []) {
+      const view = describeModelOption(m, confirmedModelId(lastServerStatus), d.last_selected);
       const opt = document.createElement('option');
       opt.value = m.id;
       opt.dataset.model = m.model;
-      opt.textContent = m.label;
+      opt.textContent = view.text;
+      opt.title = view.title;
       select.appendChild(opt);
     }
     if (d.current_model && ![...select.options].some(o => o.dataset.model === d.current_model)) {
@@ -690,10 +833,37 @@ async function loadModelChoices() {
       select.appendChild(opt);
     }
     syncSelectedModel(d.current_model || '');
+    return d;
   } catch (e) {
     select.innerHTML = '<option value="">Model list unavailable</option>';
     setRestartNote('No model list', true);
+    return null;
   }
+}
+
+// Looks again for downloaded models without restarting anything. A pending
+// choice is kept when that model is still listed.
+async function refreshModelList() {
+  const btn = document.getElementById('refreshModelsBtn');
+  const select = document.getElementById('modelSelect');
+  if (isRestarting || (btn && btn.disabled)) return;
+  const keep = modelChoicePending ? select.value : '';
+  if (btn) btn.disabled = true;
+  setRestartNote('Looking for models...');
+  const d = await loadModelChoices(true);
+  if (btn) btn.disabled = false;
+  if (!d) return;
+  if (keep && [...select.options].some(o => o.value === keep)) {
+    select.value = keep;
+    modelChoicePending = true;
+  } else if (keep) {
+    modelChoicePending = false;
+  }
+  refreshReviewButton();
+  const count = (d.models || []).length;
+  const note = modelListNote(d);
+  setRestartNote(count + ' model' + (count === 1 ? '' : 's') + ' found' + (note.text ? '; ' + note.text : ''));
+  document.getElementById('restartNote').title = note.title;
 }
 
 async function restartWithSelectedModel() {
@@ -702,7 +872,7 @@ async function restartWithSelectedModel() {
   if (!opt || !select.value || isRestarting) return;
   isRestarting = true;
   setControlsDisabled(true);
-  setRestartNote('Restarting...');
+  setRestartNote('Switching...');
   chatHistory = [];
 
   try {
@@ -713,12 +883,12 @@ async function restartWithSelectedModel() {
     });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
-    setRestartNote(d.method === 'in-place' ? 'Loading model...' : 'Restarting app...');
+    setRestartNote(d.method === 'in-place' ? 'Loading ' + (opt.textContent || 'model') + '... (reviews wait until it is ready)' : 'Restarting app...');
     await waitForRestart(d.model || opt.dataset.model, d.method);
   } catch (e) {
     // A failed fetch here means the app did not answer at all (Safari words
     // this "Load failed"); say so rather than repeating the browser's text.
-    const message = (e instanceof TypeError) ? 'App not reachable: restart request not delivered' : e.message;
+    const message = (e instanceof TypeError) ? 'App not reachable: switch request not delivered' : e.message;
     setRestartNote(message, true);
     document.getElementById('restartNote').title = e.message || '';
     isRestarting = false;
@@ -1983,9 +2153,21 @@ const dropZone = document.getElementById('dropZone');
 document.getElementById('modelSelect').addEventListener('change', () => {
   const select = document.getElementById('modelSelect');
   const opt = select.selectedOptions[0];
+  if (opt && opt.dataset.external) {
+    // External server: explain and give the command; nothing is stopped or
+    // started, and the selector returns to the model the server reports.
+    const m = ((modelListing && modelListing.models) || []).find(x => x.id === opt.value);
+    const note = externalSwitchNote(m);
+    setRestartNote(note);
+    document.getElementById('restartNote').title = note;
+    select.value = '';
+    modelChoicePending = false;
+    refreshReviewButton();
+    return;
+  }
   modelChoicePending = !!opt && opt.dataset.model !== select.dataset.currentModel;
   setRestartNote(modelChoicePending
-    ? 'Press Restart to load ' + opt.textContent
+    ? 'Press Switch Model Server to load ' + opt.textContent
     : '');
   refreshReviewButton();
 });
@@ -1999,7 +2181,46 @@ function pickFile(f) {
   selectedFile = f;
   const el = document.getElementById('fileName'); el.textContent = f.name; el.style.display = 'block';
   refreshReviewButton();
+  updateIntegratedEligibility();
 }
+
+// Integrated-pathway eligibility: reported for information only. It never
+// changes the selected method or the default, and no model is called.
+let eligibilitySequence = 0;
+async function updateIntegratedEligibility() {
+  const box = document.getElementById('integratedEligibility');
+  if (!box) return null;
+  if (!selectedFile) { box.style.display = 'none'; return null; }
+  const sequence = ++eligibilitySequence;
+  box.style.display = '';
+  box.textContent = 'Integrated review eligibility: checking the complete prompt size (no model inference)…';
+  const fd = new FormData(); fd.append('file', selectedFile);
+  for (const supplement of document.getElementById('supplementInput').files) fd.append('supplements', supplement);
+  fd.append('vision', document.getElementById('visionMode').value);
+  try {
+    const r = await fetch(BASE + '/api/review/eligibility', { method: 'POST', body: fd });
+    const result = await r.json();
+    if (sequence !== eligibilitySequence) return null;
+    if (!r.ok) throw new Error(result.detail || result.error || ('HTTP ' + r.status));
+    const labels = {confirmed: 'Confirmed', provisional: 'Provisional', ineligible: 'Ineligible', undetermined: 'Undetermined'};
+    const b = result.budget || {};
+    box.dataset.state = result.state;
+    box.dataset.counting = (result.counting && result.counting.basis) || '';
+    box.dataset.reducedReserve = result.reduced_answer_reserve ? '1' : '0';
+    box.textContent = 'Integrated review eligibility: ' + (result.state_label || labels[result.state] || result.state) + '. ' + result.explanation
+      + (b.context_window ? ' Context ' + b.context_window.toLocaleString() + ' tokens (' + b.context_source + '); reserves: answer '
+         + b.answer_reserve_tokens.toLocaleString() + ', reasoning ' + b.reasoning_allowance_tokens.toLocaleString()
+         + ', safety ' + b.safety_margin_tokens.toLocaleString() + '.' : '')
+      + ' The selected review method is not changed.';
+    return result;
+  } catch (error) {
+    if (sequence !== eligibilitySequence) return null;
+    box.textContent = 'Integrated review eligibility could not be checked (' + error.message + '). The selected review method is not changed.';
+    return null;
+  }
+}
+document.getElementById('supplementInput').addEventListener('change', updateIntegratedEligibility);
+document.getElementById('visionMode').addEventListener('change', updateIntegratedEligibility);
 
 // --- Review ---
 let activeReviewJobId = null;
@@ -2060,11 +2281,49 @@ async function cancelReview() {
   }
 }
 
+let configurationSequence = 0;
+async function updateReviewConfiguration() {
+  const sequence = ++configurationSequence;
+  const pathway = document.getElementById('appraisalPathway').value;
+  document.getElementById('integratedNumbers').disabled = pathway !== 'integrated';
+  const params = new URLSearchParams({pathway,
+    thinking: document.getElementById('reasoningMode').value,
+    vision: document.getElementById('visionMode').value,
+    numerical_checks: document.getElementById('integratedNumbers').checked ? '1' : '0',
+    development_mode: document.getElementById('developmentMode').checked ? '1' : '0'});
+  const box = document.getElementById('effectiveReviewConfiguration');
+  try {
+    const response = await fetch(BASE + '/api/review/configuration?' + params);
+    if (!response.ok) throw new Error('Configuration unavailable');
+    const config = await response.json();
+    if (sequence !== configurationSequence) return null;
+    document.getElementById('reasoningMode').disabled = pathway === 'integrated' || !config.reasoning_controls_available;
+    box.textContent = 'Model: ' + config.model + ' (' + config.model_state + ') · Method: ' + config.method
+      + ' · Reasoning: ' + config.reasoning
+      + ' · Visual processing: ' + (config.vision_enabled ? 'requested for selected pages' : 'off')
+      + ' · Visual capability: ' + config.vision_capability_description
+      + ' · Numerical checks: ' + (pathway === 'integrated' ? (config.numerical_checks ? 'selective deterministic checks' : 'off') : 'established-pathway checks')
+      + ' · Sampling: ' + config.sampling
+      + (config.development_mode ? ' · Development diagnostics retained' : '')
+      + '. ' + config.notes.join(' ');
+    return config;
+  } catch (error) {
+    box.textContent = 'Effective configuration could not be checked. Start is deferred until it can be confirmed.';
+    return null;
+  }
+}
+for (const id of ['reasoningMode', 'visionMode', 'integratedNumbers', 'developmentMode']) {
+  document.getElementById(id).addEventListener('change', updateReviewConfiguration);
+}
+updateReviewConfiguration();
+
 async function startReview() {
   if (!selectedFile || activeReviewJobId) return;
+  const effectiveConfiguration = await updateReviewConfiguration();
+  if (!effectiveConfiguration || !effectiveConfiguration.can_start) return;
   if (modelChoicePending) {
     const opt = document.getElementById('modelSelect').selectedOptions[0];
-    setRestartNote('Press Restart to load '
+    setRestartNote('Press Switch Model Server to load '
       + (opt ? opt.textContent : 'the selected model')
       + ' before starting a review', true);
     return;
@@ -2082,13 +2341,38 @@ async function startReview() {
   // "" leaves the server's own default alone; "0"/"1" force one mode for this
   // review only. The chosen mode is recorded in the report header.
   fd.append('thinking', document.getElementById('reasoningMode').value);
+  fd.append('pathway', document.getElementById('appraisalPathway').value);
+  fd.append('numerical_checks', document.getElementById('appraisalPathway').value === 'integrated' && document.getElementById('integratedNumbers').checked ? '1' : '0');
   fd.append('vision', document.getElementById('visionMode').value);
   fd.append('development_mode', document.getElementById('developmentMode').checked ? '1' : '0');
 
   try {
-    const r = await fetch(BASE + '/api/review', { method: 'POST', body: fd });
+    let r = await fetch(BASE + '/api/review', { method: 'POST', body: fd });
+    // Stage 3D: the server refuses to start a review on a model other than
+    // the one it expects (for example a start-up default after a restart).
+    // The loaded model is used only after an explicit confirmation, which is
+    // recorded with the review; it is never substituted silently.
+    if (r.status === 409) {
+      let body = null;
+      try { body = await r.clone().json(); } catch (e) { body = null; }
+      const identity = body && body.model_identity;
+      if (identity) {
+        const msg = identity.message || String(body.detail || 'Model identity could not be confirmed.');
+        if (identity.confirm_model && window.confirm(msg + '\n\nStart this review with the loaded model ('
+            + (identity.loaded_label || identity.confirm_model) + ') instead?')) {
+          fd.set('expected_model', identity.confirm_model);
+          r = await fetch(BASE + '/api/review', { method: 'POST', body: fd });
+        } else {
+          showErr(msg);
+          setReviewRunning(false);
+          return;
+        }
+      }
+    }
     if (!r.ok) {
-      showErr('Upload failed: ' + r.status);
+      let detail = '';
+      try { const b = await r.json(); detail = typeof b.detail === 'string' ? ': ' + b.detail : ''; } catch (e) { detail = ''; }
+      showErr('Upload failed: ' + r.status + detail);
       setReviewRunning(false);
       return;
     }
@@ -2147,14 +2431,21 @@ function splitCriticalAppraisal(md) {
     const heading = line.match(/^#{1,6}\s+(.+?)\s*#*\s*$/);
     if (!heading) return;
     const title = heading[1].trim().toLowerCase();
-    if (main < 0 && /^(overall synopsis|major strengths|directly supported concerns)$/.test(title)) main = i;
-    if (audit < 0 && /^(items by evidence|source verification record|citation check|candidate accounting|chunk[- ]level candidate.*|review verification.*|verification audit.*)$/.test(title)) audit = i;
+    if (main < 0 && /^(overall synopsis|major strengths|directly supported concerns|concerns — evidence status given for each item)$/.test(title)) main = i;
+    if (audit < 0 && /^(items by evidence|source verification record|citation check|candidate accounting|chunk[- ]level candidate.*|review verification.*|verification audit.*|observation accounting audit)$/.test(title)) audit = i;
   });
   if (main < 0) main = 0; // Unrecognised historical formats remain fully readable.
   if (audit < main) audit = -1;
+  // Keep the saved warning verbatim in the audit, apart from the synopsis.
+  const warningLines = [];
+  for (let i = main; i < (audit < 0 ? lines.length : audit); i++) {
+    if (/^> \*\*Incomplete observation accounting:/.test(lines[i])) {
+      warningLines.push(lines[i]); lines[i] = '\n';
+    }
+  }
   return { technical: lines.slice(0, main).join(''),
     appraisal: lines.slice(main, audit < 0 ? undefined : audit).join(''),
-    audit: audit < 0 ? '' : lines.slice(audit).join('') };
+    audit: warningLines.join('') + (audit < 0 ? '' : lines.slice(audit).join('')) };
 }
 
 function reviewAuditHtml(md) {
@@ -2181,6 +2472,7 @@ function showReport(md, hasAppendix, jobId, hasDevelopmentTrace = false, hasEvid
     + '<summary style="cursor:pointer;">Review details and technical information</summary>'
     + '<div id="reportTechnicalDetails">' + renderMd(display.technical) + '</div><div id="reviewOverview" style="font-size:12px; margin-bottom:12px;"></div><div id="visionDetails">Loading…</div></details>'
     + printBarHtml('appraisalPrintBar', jobId, 'appraisal', 'Print / Save Critical Appraisal as PDF', true)
+    + '<aside id="appraisalCompleteness" class="review-aid-notice" hidden></aside>'
     + '<div class="report-content" id="appraisalSection">' + renderMd(display.appraisal) + '</div>'
     + reviewAuditHtml(display.audit)
     + '<div class="report-actions">'
@@ -2217,7 +2509,14 @@ function showReport(md, hasAppendix, jobId, hasDevelopmentTrace = false, hasEvid
     + 'onkeydown="if(event.key===\'Enter\')askReview()">'
     + '<button class="btn-secondary" id="askBtn" onclick="askReview()">Ask</button>'
     + '</div><div id="askLog" style="margin-top:12px;"></div></div>';
+  document.getElementById('investigationPanel')?.remove();
   ra.innerHTML = html;
+  const investigation = document.createElement('details');
+  investigation.id = 'investigationPanel';
+  investigation.style.cssText = 'flex:0 0 auto; max-height:42%; overflow:auto; padding:8px 16px; border-top:1px solid var(--border);';
+  investigation.innerHTML = '<summary style="cursor:pointer; font-weight:600;">Investigate a finding</summary>';
+  investigation.appendChild(document.getElementById('askArea'));
+  document.getElementById('wsLeft').appendChild(investigation);
   askModeChanged();
   reviewView = 'appraisal';
   openReviewWorkspace(currentJobId);
@@ -2257,7 +2556,7 @@ let reviewLinks = null;
 let reviewLinksReady = Promise.resolve();
 let reviewerDecisions = {};
 const reviewViewScroll = { appraisal: 0, appendix: 0 };
-const FINDING_ID = /^[SCPQ]\d{1,3}$/;
+const FINDING_ID = /^[SCPQN]\d{1,3}$/;
 const DECISION_WORDS = { retain: 'Retained', revise: 'Revised', dismiss: 'Dismissed' };
 
 function showAppraisal() { return setReviewView('appraisal'); }
@@ -2277,6 +2576,8 @@ async function setReviewView(view) {
   const appendix = document.getElementById('appendixSection');
   const audit = document.getElementById('reviewAudit');
   if (audit) audit.hidden = view !== 'appraisal';
+  const completeness = document.getElementById('appraisalCompleteness');
+  if (completeness) completeness.hidden = view !== 'appraisal' || !completeness.innerHTML;
   if (!appraisal || !appendix) return;
   const scroller = document.getElementById('reportArea');
   if (scroller && reviewView !== 'cards') reviewViewScroll[reviewView] = scroller.scrollTop || 0;
@@ -2435,6 +2736,7 @@ async function loadReviewLinks(jobId) {
     const r = await fetch(reviewApiUrl(jobId, '/links'), { cache: 'no-store' });
     if (!r.ok || jobId !== currentJobId) return;
     reviewLinks = await r.json();
+    renderAppraisalCompleteness(reviewLinks.completeness);
     const ra = document.getElementById('reportArea');
     const sec = document.getElementById('appraisalSection');
     if (sec && ra) sec.innerHTML = renderLinkedAppraisal(ra._raw || '', reviewLinks);
@@ -2462,6 +2764,20 @@ async function refreshReviewerDecisions() {
 
 // Counts come from the structured records (links, card warnings, stored
 // decisions); nothing is counted from the appraisal's wording.
+function renderAppraisalCompleteness(counts) {
+  const el = document.getElementById('appraisalCompleteness');
+  if (!el || !counts) return;
+  let text = Number.isInteger(counts.total) && Number.isInteger(counts.unresolved)
+    ? 'The AI generated ' + counts.total + ' preliminary observations while examining the manuscript. It could not establish how ' + counts.unresolved + ' of these were addressed in the final appraisal. '
+      + 'This does not necessarily mean that ' + counts.unresolved + ' distinct issues were omitted. However, some potentially relevant observations may not have been incorporated into the final review.'
+    : 'The saved records do not establish how all preliminary observations were addressed in the final appraisal. Some potentially relevant observations may not have been incorporated into the final review.';
+  if (counts.earlier_stage_warning) text += ' Checks made during earlier reading stages also require inspection; final-stage counts do not resolve those warnings.';
+  el.innerHTML = '<strong>Appraisal completeness</strong><p>' + esc(text) + '</p>'
+    + '<button class="btn-secondary" onclick="dlOriginalAppendix()">Preliminary observations (original appendix)</button> '
+    + '<a href="' + BASE + '/api/review/observation-audit/' + encodeURIComponent(currentJobId) + '" target="_blank" rel="noopener">Detailed observation audit</a>';
+  el.hidden = reviewView !== 'appraisal';
+}
+
 function renderReviewOverview() {
   const el = document.getElementById('reviewOverview');
   if (!el || !reviewLinks || !reviewLinks.summary) return;
@@ -2506,7 +2822,8 @@ async function showAppendixEntry(appendixId) {
 // not write or send a question, and the grounding rules are unchanged.
 function investigateFinding(findingId) {
   if (!FINDING_ID.test(findingId || '')) return;
-  if (reviewView === 'cards') setReviewView('appraisal');
+  const panel = document.getElementById('investigationPanel');
+  if (panel) panel.open = true;
   const area = document.getElementById('askArea');
   const mode = document.getElementById('askMode');
   const input = document.getElementById('askInput');
@@ -2767,6 +3084,7 @@ function openReviewWorkspace(jobId) {
 }
 
 function closeReviewWorkspace() {
+  document.getElementById('investigationPanel')?.remove();
   const ws = document.getElementById('reviewWorkspace');
   if (ws) ws.classList.remove('has-review');
   const left = document.getElementById('wsLeft');
@@ -2974,6 +3292,19 @@ async function showManuscriptPassage(target) {
   return false;
 }
 
+// Page-level navigation for a passage that cannot be located exactly: the
+// viewer opens the page of the named document and highlights nothing.
+async function showManuscriptPage(target) {
+  if (!target || target.job !== currentJobId || !/^d\d{1,2}$/.test(target.doc || '')
+      || !Number.isInteger(target.page) || target.page < 1) return false;
+  const frame = document.getElementById('documentViewerFrame');
+  setWorkspaceLayout('split');
+  const send = () => frame.contentWindow.reviewDocumentViewer.open({ job: target.job, doc: target.doc, page: target.page });
+  if (frame.contentWindow?.reviewDocumentViewer) return send();
+  frame.addEventListener('load', () => { if (frame.contentWindow?.reviewDocumentViewer) send(); }, { once: true });
+  return false;
+}
+
 // Clear the viewer's highlight. The viewer owns the highlight state and
 // announces the change; the buttons below only mirror that announcement.
 function clearManuscriptPassage() {
@@ -3031,6 +3362,18 @@ async function askReview() {
     entry.innerHTML = '<div style="font-weight:600;">' + esc(q) + '</div>'
       + '<div class="report-content">' + renderMd(d.answer + '\n' + (d.check || '')) + '</div>'
       + renderProvenance(d);
+    if (askMode === 'manuscript') {
+      for (const passage of d.possible_passages || []) {
+        const block = document.createElement('blockquote');
+        block.textContent = 'Possible passage — inspect before relying on it: ' + passage;
+        entry.appendChild(block);
+      }
+      if (d.check_details) {
+        const details = document.createElement('details');
+        details.innerHTML = '<summary>Matching details and diagnostics</summary><div class="report-content">' + renderMd(d.check_details) + '</div>';
+        entry.appendChild(details);
+      }
+    }
     if (askMode === 'manuscript' && askJob === currentJobId) {
       if ((d.authenticated_passages || []).length) {
         const note = document.createElement('p'); note.className = 'meta';

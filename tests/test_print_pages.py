@@ -66,7 +66,7 @@ class PrintPageEndpoints(Isolated):
         with TestClient(server.app) as client:
             body = self.get(client, 'appraisal')
         self.assertEqual(before, digests(folder))                       # nothing saved or changed
-        for heading in ('Overall synopsis', 'Major strengths', 'Directly supported concerns',
+        for heading in ('Overall synopsis', 'Major strengths', 'Concerns — evidence status given for each item',
                         'Verification prompts', 'Source verification record'):
             self.assertRegex(body, f'<h2>{heading}</h2>')
         for n in range(1, 9):

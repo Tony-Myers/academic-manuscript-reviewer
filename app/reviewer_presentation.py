@@ -184,3 +184,129 @@ def markdown_html(text):
             i += 1
         result.append('<p>' + inline('\n'.join(paragraph)).replace('\n', '<br>') + '</p>')
     return ''.join(result)
+
+
+def integrated_text(text):
+    """Display labels only; retain lines, quotations and AI claims verbatim.
+
+    Legacy headings remain in stored records for parsers and audit identity.
+    A located passage establishes its wording, not the accuracy of the AI's
+    account of that passage or its methodological conclusion.
+    """
+    labels = {
+        '# Directly supported concerns': '# AI-assessed problems or inconsistencies',
+        '# Concerns — evidence status given for each item': '# AI-assessed problems or inconsistencies',
+        '# Verification prompts': '# Potential concerns and information gaps',
+        '  **Manuscript reports:**': '  **AI account of manuscript information:**',
+        '  **Why it matters:**': '  **Why it matters (AI interpretation):**',
+        '  **Uncertainty:**': '  **What remains uncertain (AI assessment):**',
+        '  **AI classification:** established problem (not independently established).':
+            '  **AI classification:** Claimed problem or inconsistency; reviewer confirmation required.',
+        '  **AI classification:** potential concern (not independently established).':
+            '  **AI classification:** Potential concern requiring investigation.',
+        '  **AI classification:** missing information (not independently established).':
+            '  **AI classification:** Information gap limiting assessment; check source availability.',
+    }
+    lines = []
+    for line in text.splitlines(keepends=True):
+        body = line.rstrip('\r\n'); ending = line[len(body):]
+        for old, new in labels.items():
+            if body == old or (old.endswith(':**') and body.startswith(old + ' ')):
+                body = new + body[len(old):]
+                break
+        lines.append(body + ending)
+    return ''.join(lines)
+
+
+def finding_text(card):
+    text = card.get('original', '')
+    return integrated_text(text) if card.get('assessment_origin') == 'integrated' else text
+
+
+INTEGRATED_SAFEGUARDS = (
+    'Reporting gaps do not establish an ethical breach. Non-significance does not determine statistical power. '
+    'Percentage denominators require source context. Non-randomisation limits causal inference; '
+    'it does not establish that a causal effect is absent.')
+
+
+# ---------------------------------------------------------------------------
+# Integrated-pathway cards: the stored item split into its labelled fields
+# ---------------------------------------------------------------------------
+# The integrated appraisal stores each consideration as one Markdown item with
+# one labelled line per field (integrated_appraisal.present). Display only:
+# the values are returned verbatim, nothing is rewritten, and any line that is
+# not recognised returns None so the card keeps its whole-item display.
+INTEGRATED_FIELDS = (
+    ('classification', 'AI classification'),
+    ('account', 'Manuscript reports'),
+    ('why', 'Why it matters'),
+    ('uncertainty', 'Uncertainty'),
+    ('check', 'Reviewer check'),
+)
+_ITEM_MARKER = re.compile(r'^\s*-\s*(Concern|Check):\s*(.+?)\s*$')
+
+INTEGRATED_EVIDENCE_PROVENANCE = (
+    'These passages were located in the extracted manuscript text. Location confirms the wording only; '
+    'it does not confirm the AI account or methodological interpretation. Which passage shows what, and '
+    'what they mean together, is the AI’s account above. You remain responsible for assessing the concern.')
+INTEGRATED_INTERPRETATION_NOTE = ('AI-generated; original wording and classification unchanged. '
+                                  'The complete item is kept under “Detailed AI record”.')
+
+
+def integrated_fields(card):
+    """Labelled fields of an integrated card's stored item, or None."""
+    if card.get('assessment_origin') != 'integrated':
+        return None
+    lines = [line for line in (card.get('original') or '').splitlines() if line.strip()]
+    if not lines:
+        return None
+    match = _ITEM_MARKER.match(lines[0])
+    if not match:
+        return None
+    fields = {'marker': match[1], 'question': match[2], 'evidence_lines': [], 'evidence_warnings': []}
+    for line in lines[1:]:
+        body = line.strip()
+        for key, label in INTEGRATED_FIELDS:
+            prefix = f'**{label}:**'
+            if body.startswith(prefix):
+                if key in fields:
+                    return None
+                fields[key] = body[len(prefix):].strip()
+                break
+        else:
+            if body.startswith('Evidence warning ('):
+                fields['evidence_warnings'].append(body)
+            elif body.startswith('Evidence ('):
+                fields['evidence_lines'].append(body)
+            else:
+                return None
+    if not all(fields.get(key) for key, _ in INTEGRATED_FIELDS):
+        return None
+    # The same display label the whole-item view uses; the stored value is kept.
+    shown = integrated_text('  **AI classification:** ' + fields['classification'])
+    fields['classification_display'] = shown.split(':** ', 1)[1].strip()
+    return fields
+
+
+# ---------------------------------------------------------------------------
+# Limited integrated appraisal: a notice computed from the saved card set
+# ---------------------------------------------------------------------------
+# Display only. Nothing is stored, and the AI output and reviewer decisions are
+# unchanged; saved reviews show the notice without regeneration.
+LIMITED_APPRAISAL_MAX = 2
+
+
+def limited_appraisal_notice(card_set):
+    """The notice for an integrated appraisal with LIMITED_APPRAISAL_MAX or
+    fewer considerations, or None."""
+    if (card_set or {}).get('verification_status') != 'appraisal_only':
+        return None
+    count = len(card_set.get('cards') or [])
+    if count > LIMITED_APPRAISAL_MAX:
+        return None
+    noun = 'consideration' if count == 1 else 'considerations'
+    return (f'Limited AI appraisal: the integrated AI appraisal returned {count} {noun}; it was asked for '
+            'four to eight where warranted. This describes the AI output, not the manuscript, and does not '
+            'by itself show that the appraisal is incomplete. The AI overview in the Critical Appraisal may '
+            'describe concerns that were not developed into evidence cards. The absence of further cards does '
+            'not establish the absence of methodological problems.')

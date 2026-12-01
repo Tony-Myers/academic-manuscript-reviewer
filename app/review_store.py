@@ -18,6 +18,10 @@ Layout of a session folder:
     verification_sources.json  the exact text the verifier saw (cards locate in it)
     trace.json                 development trace (development mode only)
     decisions.json             the reviewer's decisions (mutable, self-validating)
+    computational_checks.json  optional: deterministic computational checks added to a review
+                               saved without them (see add_computational_checks). Not in the
+                               manifest, so the saved review and its card fingerprint are unchanged;
+                               self-validating against the review's own source text.
     document-d0.pdf ...        the uploaded documents, byte for byte: d0 is the primary
                                manuscript, d1.. the supplements in upload order. Names
                                are fixed by the store, never taken from an upload.
@@ -356,7 +360,67 @@ def load_job(job_id: str) -> Dict[str, Any]:
     if not manifest.get("ask_available"):
         job["ask_unavailable_reason"] = ("The manuscript text was not saved with this review, so "
                                          "Manuscript Ask is not available for it.")
+    added = read_computational_checks(job_id, job)
+    if added is not None and isinstance(job.get("source_verification"), dict) \
+            and "computational_checks" not in job["source_verification"]:
+        job["source_verification"]["computational_checks"] = added["result"]
+        job["computational_checks_added"] = {k: added.get(k) for k in
+                                             ("computed_at", "module_sha256", "sources_sha256", "origin")}
     return job
+
+
+# ---------------------------------------------------------------------------
+# Computational checks added to a review saved without them
+# ---------------------------------------------------------------------------
+COMPUTATIONAL_SIDECAR = "computational_checks.json"
+
+
+def _check_sources(job: Dict[str, Any]) -> Dict[str, str]:
+    """The text the checks run on, as the server uses it for a new review."""
+    sources = job.get("verification_sources") or job.get("sources")
+    if isinstance(sources, dict) and sources:
+        return sources
+    return {"manuscript": job["text"]} if job.get("text") else {}
+
+
+def sources_sha256(sources: Dict[str, str]) -> str:
+    return sha256_text(json.dumps(sources, ensure_ascii=False, sort_keys=True))
+
+
+def read_computational_checks(job_id: str, job: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
+    """The added record, only when it is intact and was computed from this
+    review's own saved source text; otherwise None (never partially used)."""
+    path = session_dir(job_id) / COMPUTATIONAL_SIDECAR
+    if not path.is_file():
+        return None
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if (not isinstance(record, dict) or record.get("schema") != SCHEMA or record.get("job_id") != job_id
+            or not isinstance(record.get("result"), dict)
+            or record.get("result_sha256") != sha256_text(json.dumps(record["result"], ensure_ascii=False, sort_keys=True))):
+        return None
+    if job is not None and record.get("sources_sha256") != sources_sha256(_check_sources(job)):
+        return None
+    return record
+
+
+def add_computational_checks(job_id: str, result: Dict[str, Any], *, module_sha256: str,
+                             origin: str = "added after completion (deterministic; no model)") -> Dict[str, Any]:
+    """Store computational checks for a saved review that has none. Every
+    existing file, the manifest and the card fingerprint are left unchanged;
+    stored decisions remain valid. Refuses a review that already has them."""
+    with _LOCK:
+        job = load_job(job_id)                  # verifies every stored file
+        if "computational_checks" in (job.get("source_verification") or {}):
+            raise StoreError("this review already has computational checks")
+        record = {"schema": SCHEMA, "job_id": job_id, "origin": origin, "computed_at": now(),
+                  "module_sha256": module_sha256, "sources_sha256": sources_sha256(_check_sources(job)),
+                  "result": result,
+                  "result_sha256": sha256_text(json.dumps(result, ensure_ascii=False, sort_keys=True))}
+        _write_atomic(session_dir(job_id) / COMPUTATIONAL_SIDECAR, _dump(record))
+    return record
 
 
 def summary(manifest: Dict[str, Any]) -> Dict[str, Any]:
@@ -419,7 +483,13 @@ def _clean_decisions(decisions: Any, labels: set) -> Dict[str, dict]:
 def _labels(job_id: str) -> set:
     path = session_dir(job_id) / "evidence_cards.json"
     cards = json.loads(path.read_text(encoding="utf-8")).get("cards") or []
-    return {c.get("label") for c in cards}
+    labels = {c.get("label") for c in cards}
+    added = (read_computational_checks(job_id, load_job(job_id))
+             if (session_dir(job_id) / COMPUTATIONAL_SIDECAR).is_file() else None)
+    if added is not None:
+        # Computational cards are numbered N1.. after the saved cards.
+        labels |= {f"N{i}" for i in range(1, len(added["result"].get("findings") or []) + 1)}
+    return labels
 
 
 def read_decisions(job_id: str) -> Dict[str, Any]:

@@ -139,6 +139,11 @@ _FORCED_BACKEND: Optional[str] = None
 # Backend actually used by the most recent load(), for reporting.
 _ACTIVE_BACKEND: Optional[str] = None
 
+# Stage 3D (A1): the model-identity guard of the review in progress, if any.
+# Process-wide rather than context-local on purpose: a worker thread started
+# inside a review must not escape the check because it began with an empty
+# context. Inference is serialised, and model switching is refused while a
+# review runs, so one active guard at a time is the operating condition.
 _IDENTITY_GUARD: Optional["mi.IdentityGuard"] = None
 _IDENTITY_GUARD_LOCK = threading.Lock()
 _IDENTITY_SCOPE_LOCK = threading.RLock()
@@ -173,7 +178,6 @@ def raise_if_identity_compromised() -> None:
         raise mi.ModelIdentityError(guard.tripped["message"], guard.tripped["code"], dict(guard.tripped))
 
 
-
 class BackendError(RuntimeError):
     """Raised when a backend cannot be reached or cannot serve a request."""
 
@@ -191,6 +195,10 @@ def _env_flag(name: str, default: bool = False) -> bool:
 
 class InferenceBusyError(BackendError):
     """Inference could not be admitted because the local scheduler is full."""
+
+
+class ReasoningBudgetExhausted(BackendError):
+    """The model answered with reasoning only: it was reachable and working."""
 
 
 class InferenceCancelledError(BackendError):
@@ -523,6 +531,15 @@ def _generation_ceiling(messages: List[Dict[str, Any]]) -> int:
         context = 32768
     chars = sum(len(str(m.get("content", ""))) for m in messages)
     prompt_tokens = int(chars / _CHARS_PER_TOKEN)
+    try:
+        # A prompt measured by token_budget uses its measured size instead of
+        # the character estimate; retry policy is otherwise unchanged.
+        import token_budget
+        measured = token_budget.measured_prompt_tokens([str(m.get("content", "")) for m in messages])
+        if measured:
+            prompt_tokens = measured
+    except Exception:                                       # noqa: BLE001
+        pass
     return max(4000, context - prompt_tokens - 512)
 
 
@@ -612,7 +629,7 @@ def _reject_if_reasoning_ate_the_answer(text: str, reasoning_chars: int,
     """
     if reasoning_chars <= 0 or text.strip():
         return
-    raise BackendError(
+    raise ReasoningBudgetExhausted(
         f"The model spent its entire {max_tokens}-token budget on reasoning "
         f"({reasoning_chars:,} characters) and returned no answer.\n"
         f"Raise the thinking allowance and run it again:\n"
@@ -790,6 +807,21 @@ DEFAULT_REASONING_EFFORT = os.environ.get(
 _EFFORT_WARNED = False
 
 
+_REVIEW_EFFORT = ContextVar("review_reasoning_effort", default=None)
+
+
+@contextlib.contextmanager
+def reasoning(effort):
+    """Request-local effort; never changes another review or process settings."""
+    if effort not in VALID_REASONING_EFFORTS:
+        raise ValueError("Unsupported reasoning effort")
+    token = _REVIEW_EFFORT.set(effort)
+    try:
+        yield
+    finally:
+        _REVIEW_EFFORT.reset(token)
+
+
 def reasoning_effort() -> str:
     """
     The reasoning effort to request, or "" to leave the template's own default.
@@ -798,6 +830,8 @@ def reasoning_effort() -> str:
     "template" sends nothing, which is what every run before today did.
     """
     global _EFFORT_WARNED
+    if _REVIEW_EFFORT.get() is not None:
+        return _REVIEW_EFFORT.get()
     value = os.environ.get("LLAMA_REASONING_EFFORT", "").strip().lower()
     if not value:
         value = DEFAULT_REASONING_EFFORT
@@ -918,6 +952,13 @@ class LlamaServerModel:
     # -- plumbing ----------------------------------------------------------
 
     def _post_json(self, path: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+        if path == '/v1/chat/completions':
+            from shared_model_access import Lease
+            with Lease(self.base_url):
+                return self._post_json_unlocked(path, payload)
+        return self._post_json_unlocked(path, payload)
+
+    def _post_json_unlocked(self, path: str, payload: Dict[str, Any]) -> Dict[str, Any]:
         # Stage 3D (A1): inference requests made during a review are refused
         # before they are sent once the identity check has failed, and every
         # response is checked against the review's expected model.
@@ -1153,14 +1194,26 @@ class LlamaServerModel:
         if response_format is not None:
             payload["response_format"] = response_format
 
-        if self.supports_template_kwargs:
+        from review_configuration import model_profile
+        profile = model_profile(self.model_path)
+        if not profile['reasoning_controls']:
+            # Do not impose Qwen sampling/thinking options on other families.
+            for key in ('temperature', 'top_p', 'top_k', 'min_p', 'repeat_penalty', 'presence_penalty'):
+                payload.pop(key, None)
+        if self.supports_template_kwargs and profile['reasoning_controls']:
             template_kwargs: Dict[str, Any] = {"enable_thinking": bool(enable_thinking)}
             if enable_thinking:
                 effort = reasoning_effort()
                 if effort:
                     template_kwargs["reasoning_effort"] = effort
             payload["chat_template_kwargs"] = template_kwargs
-        else:
+        elif self.supports_template_kwargs and profile['thinking_switch'] and not enable_thinking:
+            # Other families get only the off switch, and only when the caller
+            # asked for no thinking: otherwise llama-server enables the
+            # template's thinking and an instruct call can spend its whole
+            # budget reasoning. Thinking-on requests keep the template default.
+            payload["chat_template_kwargs"] = {"enable_thinking": False}
+        elif not self.supports_template_kwargs:
             # A previous request may already have disabled this capability.
             # Disclose omission again in each review's fresh reasoning stats.
             _note_template_kwargs_dropped()
@@ -1453,9 +1506,13 @@ def describe_image_result(png: bytes, prompt: str, max_tokens: int = 4000) -> Im
         "stream": False,
         "chat_template_kwargs": {"enable_thinking": False},
     }
+    from review_configuration import model_profile
+    if not model_profile(model.model_path)['thinking_switch']:
+        payload.pop('chat_template_kwargs', None)
     try:
         response = model._post_json("/v1/chat/completions", payload)
     except mi.ModelIdentityError:
+        # Never reported as an ordinary vision failure: the review must stop.
         raise
     except urllib.error.HTTPError as exc:
         return _record_image_outcome(ImageResult("failed", reason=f"server returned HTTP {exc.code}"))
@@ -1491,12 +1548,17 @@ def text_inference_check(timeout: float = 120.0) -> Tuple[bool, str]:
                "messages": [{"role": "user", "content": "Reply with the single word OK."}],
                "max_tokens": 4, "temperature": 0.0, "stream": False,
                "chat_template_kwargs": {"enable_thinking": False}}
+    from review_configuration import model_profile
+    if not model_profile(model.model_path)['thinking_switch']:
+        payload.pop('chat_template_kwargs', None)
     saved = model.timeout
     try:
         model.timeout = min(float(saved or timeout), timeout)
         response = model._post_json("/v1/chat/completions", payload)
         _extract_chat_text(response)
         return True, "a text-only request succeeded"
+    except mi.ModelIdentityError:
+        raise
     except BackendError as exc:
         found = re.search(r"HTTP (\d{3})", str(exc))
         if not found and "Cannot reach" in str(exc):
@@ -1701,12 +1763,12 @@ def load(model_id: str, *args: Any, **kwargs: Any):
                 "Alternatively set LLAMA_SERVER_AUTOSTART=1 to have this "
                 "pipeline start it automatically."
             )
-    if external:
-        # Send the server's own model id in requests, so a llama-server that
-        # routes by model name receives a name it recognises.
-        served_id = handle.served_model_id()
-        if served_id:
-            handle.model_path = served_id
+    # Both managed and external servers may already be running with a model
+    # different from this Python process's startup argument. Use the server's
+    # reported identity for requests; this metadata query never loads a model.
+    served_id = handle.served_model_id()
+    if served_id:
+        handle.model_path = served_id
     _ACTIVE_BACKEND = BACKEND_LLAMA_SERVER
     return handle, GGUFTokenizer(model_path)
 

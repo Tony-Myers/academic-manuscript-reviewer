@@ -13,7 +13,7 @@
 #   ./scripts/qwen_service.sh stop
 #   ./scripts/qwen_service.sh restart [--model ALIAS|PATH]
 #   ./scripts/qwen_service.sh restart-app      (the model server keeps running)
-#   ./scripts/qwen_service.sh switch-model --model PATH.gguf
+#   ./scripts/qwen_service.sh switch-model --model PATH.gguf [--mmproj PATH.gguf]
 #   ./scripts/qwen_service.sh status
 #   ./scripts/qwen_service.sh logs [llama|app]
 #
@@ -65,6 +65,16 @@ fi
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/model_aliases.sh"
 
+# Model-mutating legacy CLI actions participate in the new shared lease.
+# The dedicated controller never adopts these older PID records.
+if [[ "${AMR_MODEL_GUARD_HELD:-0}" != "1" && -f "$SCRIPT_DIR/guard_model_operation.py" ]]; then
+  case "${1:-}" in
+    start|stop|restart|restart-app|switch-model)
+      exec "$PROJECT_DIR/.venv/bin/python" -B "$SCRIPT_DIR/guard_model_operation.py" /bin/bash "$0" "$@"
+      ;;
+  esac
+fi
+
 # --- Configuration ---------------------------------------------------------
 VENV_PYTHON="$PROJECT_DIR/.venv/bin/python"
 APP_PY="$PROJECT_DIR/app/server.py"
@@ -95,6 +105,10 @@ case "$LLAMA_SERVER_MODE" in
 esac
 
 # HF_HUB and the model paths come from scripts/model_aliases.sh, sourced above.
+# Stage 3D: the start-up default is the application default (Flash-Next,
+# app/review_pipeline.py MODEL_NAME). It used to be 27B, so a full restart
+# silently loaded a different model from the one the application and the
+# browser selection expected. Set QWEN_MODEL in local.env to choose another.
 DEFAULT_MODEL="$QWEN38_27B_GGUF"
 # Resolved through the shared table, so "--model flash" and QWEN_MODEL=flash
 # mean the same thing here as on the command line and in the browser. This
@@ -261,6 +275,16 @@ served_llama_model() {
   return 0
 }
 
+# The full path of the model llama-server reports as loaded (/props
+# model_path); empty if it does not say. Read-only.
+served_llama_model_path() {
+  curl -s -m 3 "$(llama_url)/props" 2>/dev/null \
+    | tr ',' '\n' \
+    | sed -n 's/.*"model_path"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
+    | head -1
+  return 0
+}
+
 # Echoes: ready | loading | down
 llama_state() {
   local code
@@ -317,6 +341,9 @@ warn_if_code_changed() {
 stop_pid() {
   # Graceful TERM, then KILL if it will not go. $1 pid, $2 label.
   local pid="$1" label="$2"
+  if [[ -f "$SCRIPT_DIR/guard_model_operation.py" ]]; then
+    "$VENV_PYTHON" -B "$SCRIPT_DIR/guard_model_operation.py" --verify-pid "$pid" || return 1
+  fi
   log_line "Stopping $label (pid $pid)..."
   kill "$pid" 2>/dev/null || true
   for _ in $(seq 1 20); do
@@ -324,6 +351,9 @@ stop_pid() {
     sleep 0.5
   done
   log_line "$label did not stop; sending KILL."
+  if [[ -f "$SCRIPT_DIR/guard_model_operation.py" ]]; then
+    "$VENV_PYTHON" -B "$SCRIPT_DIR/guard_model_operation.py" --verify-pid "$pid" || return 1
+  fi
   kill -9 "$pid" 2>/dev/null || true
   sleep 1
   pid_is_alive "$pid" && { log_line "WARNING: $label (pid $pid) is still alive."; return 1; }
@@ -331,8 +361,12 @@ stop_pid() {
 }
 
 # --- Preflight -------------------------------------------------------------
+# $1 = "app" for an application-only restart: the model server is left
+# running, so the model file and llama-server binary are not needed and are
+# not checked. Every operation that starts or reloads the model uses the full
+# check (no argument).
 preflight() {
-  local problems=0
+  local problems=0 scope="${1:-full}"
 
   if [[ ! -x "$VENV_PYTHON" ]]; then
     log_line "ERROR: venv python not found at $VENV_PYTHON"
@@ -356,7 +390,7 @@ preflight() {
     problems=1
   fi
 
-  if [[ "$LLAMA_SERVER_MODE" == "managed" && "$MODEL" == *.gguf ]]; then
+  if [[ "$scope" != "app" && "$LLAMA_SERVER_MODE" == "managed" && "$MODEL" == *.gguf ]]; then
     if [[ ! -f "$MODEL" ]]; then
       log_line "ERROR: model file not found: $MODEL"
       problems=1
@@ -458,7 +492,17 @@ start_llama() {
   local -a vision_args=()
   local mmproj=""
   if [[ "${QWEN_LOAD_MMPROJ:-1}" == "1" ]]; then
-    mmproj="$(ls "$(dirname "$MODEL")"/*mmproj*.gguf 2>/dev/null | head -1)"
+    # --mmproj names the projector (the browser passes the one its model
+    # discovery found); otherwise the first one beside the model is used.
+    if [[ -n "$MMPROJ_OVERRIDE" ]]; then
+      if [[ -f "$MMPROJ_OVERRIDE" ]]; then
+        mmproj="$MMPROJ_OVERRIDE"
+      else
+        log_line "WARNING: projector not found: $MMPROJ_OVERRIDE. Starting without vision."
+      fi
+    else
+      mmproj="$(ls "$(dirname "$MODEL")"/*mmproj*.gguf 2>/dev/null | head -1)"
+    fi
   fi
   if [[ -n "$mmproj" ]]; then
     vision_args=(--mmproj "$mmproj" --image-min-tokens 1024)
@@ -684,7 +728,7 @@ cmd_stop() {
   app_pid="$(running_pid "$APP_PID_FILE" "server.py")"
   app_odd="$(mismatched_pid "$APP_PID_FILE" "server.py")"
   if [[ -n "$app_pid" ]]; then
-    stop_pid "$app_pid" "app server"
+    stop_pid "$app_pid" "app server" || return 1
     stopped=1
   elif [[ -n "$app_odd" ]]; then
     log_line "WARNING: pid $app_odd from $APP_PID_FILE is alive but does not look"
@@ -696,11 +740,15 @@ cmd_stop() {
   fi
   rm -f "$APP_PID_FILE"
 
+  if [[ "$LLAMA_SERVER_MODE" == "external" ]]; then
+    log_line "Application stopped; external model server left running."
+    return 0
+  fi
   local llama_pid llama_odd
   llama_pid="$(running_pid "$LLAMA_PID_FILE" "llama-server")"
   llama_odd="$(mismatched_pid "$LLAMA_PID_FILE" "llama-server")"
   if [[ -n "$llama_pid" ]]; then
-    stop_pid "$llama_pid" "llama-server"
+    stop_pid "$llama_pid" "llama-server" || return 1
     stopped=1
   elif [[ -n "$llama_odd" ]]; then
     log_line "WARNING: pid $llama_odd from $LLAMA_PID_FILE is alive but does not"
@@ -737,7 +785,7 @@ cmd_restart() {
     notify "Qwen review" "Restart refused: see $SERVICE_LOG"
     return 1
   fi
-  cmd_stop
+  cmd_stop || return 1
   sleep 2
   cmd_start
 }
@@ -747,7 +795,7 @@ cmd_restart() {
 # reloaded, and an external one is never touched.
 cmd_restart_app() {
   log_line "=== Restarting the app server (the model server is left running) ==="
-  if ! preflight; then
+  if ! preflight app; then
     log_line "Restart refused: the configuration failed the checks above; the"
     log_line "running app server was left as it was."
     return 1
@@ -758,11 +806,20 @@ cmd_restart_app() {
     log_line "       the model as well as the app."
     return 1
   fi
+  # The app attaches to the model that is loaded, not to the configured
+  # default, which may name a file that has since moved. Only an existing
+  # file reported by the running server is used; nothing is loaded.
+  local served_path
+  served_path="$(served_llama_model_path)"
+  if [[ -n "$served_path" && -f "$served_path" && "$served_path" != "${MODEL:-}" ]]; then
+    log_line "Attaching the app to the loaded model: $(basename "$served_path")"
+    MODEL="$served_path"
+  fi
   local app_pid app_odd
   app_pid="$(running_pid "$APP_PID_FILE" "server.py")"
   app_odd="$(mismatched_pid "$APP_PID_FILE" "server.py")"
   if [[ -n "$app_pid" ]]; then
-    stop_pid "$app_pid" "app server"
+    stop_pid "$app_pid" "app server" || return 1
   elif [[ -n "$app_odd" ]]; then
     log_line "ERROR: pid $app_odd from $APP_PID_FILE does not look like the app server."
     log_line "       Not stopping it; check with: ps -p $app_odd -o command="
@@ -1015,6 +1072,9 @@ cmd_doctor() {
 # --- Argument parsing ------------------------------------------------------
 COMMAND="${1:-status}"
 shift || true
+# Set only from the command line, never from the environment or local.env,
+# so a projector chosen for one model is never applied to another.
+MMPROJ_OVERRIDE=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -1026,6 +1086,7 @@ while [[ $# -gt 0 ]]; do
     --passes)  REVIEW_PASSES="$2"; shift 2 ;;
     --effort)  LLAMA_REASONING_EFFORT="$2"; shift 2 ;;
     --vision)  QWEN_VISION_TABLES=1; shift ;;
+    --mmproj)  MMPROJ_OVERRIDE="$2"; shift 2 ;;
     llama|app|service) LOG_TARGET="$1"; shift ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac

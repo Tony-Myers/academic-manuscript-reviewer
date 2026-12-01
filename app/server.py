@@ -11,7 +11,7 @@ Loads the model once (llama.cpp for GGUF, mlx_lm for MLX repo ids) and exposes:
   - GET  /api/review/status/{id}              → SSE progress stream
   - GET  /v1/models                           → model info (for status dot)
   - GET  /api/server/status                   → mode, connection, loaded model
-  - POST /api/server/restart                  → switch model (managed only)
+  - POST /api/server/restart                  → switch model (verified owner only)
 """
 
 from __future__ import annotations
@@ -48,10 +48,19 @@ import review_pipeline as rp
 import design_expectations as de  # noqa: E402
 import reviewer_notes as notes  # noqa: E402  standard library only, no model
 import llm_backend  # noqa: E402
-import model_identity as mi
+import language_style  # noqa: E402
+import shared_model_access as shared_access
+import review_configuration
 import model_server as ms  # noqa: E402  connection status and model switching
+import model_identity as mi  # noqa: E402  Stage 3D: expected versus served model checks; no inference
 import evidence_availability as ea  # host-owned sidecar, never report prose
+import observation_accounting as oa
+import evidence_status
+import statistical_consistency as sc
+import statistical_verification as statistical_verification
+import numerical_evidence as ne
 import source_verification as sv  # one source-grounded check after the merge
+import reviewer_presentation
 import evidence_cards as ec  # reviewer-facing cards; built from stored records, no model call
 import synthesis_concern_accounting as sca  # observational, no model or review changes
 import review_store as rs  # completed reviews saved as local files (reviews/sessions), never synced
@@ -59,6 +68,8 @@ import review_links as rl  # deterministic links between appraisal, cards and ap
 import decisions_report as dreport  # reviewer-decisions Markdown record; deterministic, no model
 import appendix_view  # reviewer-facing appendix rendered from saved data; deterministic, no model
 import print_view  # dedicated Evidence Cards print page; deterministic, no model
+import computational_checks as cchecks  # deterministic computational Evidence Cards; no model
+import integrated_eligibility as ieligibility  # integrated-pathway eligibility; no inference
 import academic_chat  # noqa: E402
 import academic_check_further  # noqa: E402
 import academic_claim_coverage  # noqa: E402
@@ -121,6 +132,8 @@ Numbered passages from a set of reviewer notes follow. Answer the question using
 You have not read the manuscript. Do not say what its authors did, or should have done. Answer the general methodological question and leave the judgement about this paper to the reviewer.
 
 Cite nothing. Do not name papers, books, authors or years, and do not place quotation marks around anything that is not in the passages above. If a passage names a source, you may repeat what the passage says about it; you may not add one. Tested on this model, unprompted references came out misattributed, wrong in four metadata fields, and in one case a quotation that does not exist, at a page that does, in a book that does.
+
+""" + language_style.BRITISH_ENGLISH_RULE + """
 
 Finish your reply with a line naming every passage you drew on, in this form:
 
@@ -295,6 +308,7 @@ restart_scheduled = False
 # In-place model switches (managed llama-server only); the app stays running.
 # It also counts model-dependent operations, so the two exclude each other.
 model_switch = ms.ModelSwitch()
+_review_model_leases = {}
 REVIEW_OPERATION = "manuscript appraisal"
 
 
@@ -313,9 +327,14 @@ def _model_operation(kind: str):
                 model_switch.acquire(kind)
             except ms.SwitchInProgress as exc:
                 raise HTTPException(status_code=409, detail=str(exc)) from exc
+            lease = None
             try:
+                lease = shared_access.Lease(ms.server_url())
                 return await endpoint(*args, **kwargs)
+            except shared_access.ModelBusy as exc:
+                raise HTTPException(status_code=409, detail=str(exc)) from exc
             finally:
+                if lease: lease.close()
                 model_switch.release(kind)
         return guarded
     return decorate
@@ -402,38 +421,11 @@ MODEL_ALIAS_MAP.update({
 })
 
 
-def _identity_checked_model():
-    return model if isinstance(model, llm_backend.LlamaServerModel) else None
-
-
-def _expected_model_for_review(explicit: str = "") -> dict:
-    external = ms.connection_mode(MODEL_NAME) == ms.MODE_EXTERNAL
-    value = resolve_model_choice(explicit.strip()) if explicit and explicit.strip() else ""
-    handle = _identity_checked_model()
-    reported = mi.server_identity(handle.base_url if handle is not None else ms.server_url()) if external and not value else None
-    return mi.expected_for_review(value, "", MODEL_NAME, external, reported)
-
-
-def _creation_identity_check(explicit: str = ""):
-    expected = _expected_model_for_review(explicit)
-    handle = _identity_checked_model()
-    if handle is None:
-        return expected, None
-    check = mi.creation_check(expected, mi.server_identity(handle.base_url))
-    return expected, check if check["code"] else None
-
-
 def _model_header_lines() -> list:
-    """
-    The Model line, reporting what is loaded rather than what was requested.
+    """Report server identity separately from the connection's startup setting.
 
-    MODEL_NAME is this process's command-line argument. llama-server may hold
-    something else -- a launcher that reused a running server, a server started
-    by hand, a restart that failed after this process had already exited, or a
-    model chosen in the browser without pressing Restart. The header then named
-    a model that had not written a word of the review. When the two disagree
-    the served model is reported, and the discrepancy is stated rather than
-    quietly resolved.
+    A different loaded model is not proof that browser switching failed.
+    Native request/response receipts remain the execution provenance.
     """
     configured = rp.model_display_name(MODEL_NAME)
     try:
@@ -446,14 +438,17 @@ def _model_header_lines() -> list:
         if served:
             return [f"Model: {served} (reported by an external llama-server)"]
         return [f"Model: not reported by the external llama-server at {ms.server_url()}"]
-    if not served or served == Path(configured).name:
+    if ms.connection_mode(MODEL_NAME) == ms.MODE_IN_PROCESS:
         return [f"Model: {configured}"]
+    if not served:
+        return [f"Model: not reported by llama-server (connection configured for {configured})"]
+    if served == Path(configured).name:
+        return [f"Model: {served}"]
     return [
         f"Model: {served}",
-        f"WARNING: this app server was started with {Path(configured).name}, "
-        f"but llama-server has {served} loaded, so {served} wrote this review. "
-        f"If the other model was wanted, restart the service rather than "
-        f"choosing it in the browser alone.",
+        f"Configuration note: this application connection was initialised for {Path(configured).name}; "
+        f"llama-server reports {served}. The loaded server model determines execution. "
+        f"Use the model controls to select and load another model if needed.",
     ]
 
 
@@ -501,45 +496,128 @@ def _cached_snapshot_for_model(model_id: str) -> Optional[Path]:
     return None
 
 
-def installed_model_choices() -> list[dict]:
+_model_catalogue = ms.ModelCatalogue()
+
+
+def _discovery_hub() -> Optional[Path]:
+    """The hub cache is searched unless QWEN_DISCOVER_HF_CACHE=0."""
+    if os.environ.get("QWEN_DISCOVER_HF_CACHE", "1").strip().lower() in ("0", "false", "no", "off"):
+        return None
+    return _hf_cache_root()
+
+
+def _last_model_record() -> Optional[Path]:
+    """Where the last model loaded from the browser is remembered
+    (QWEN_LAST_MODEL_RECORD; "off" disables it)."""
+    value = os.environ.get("QWEN_LAST_MODEL_RECORD", "").strip()
+    if value.lower() == "off":
+        return None
+    return Path(value).expanduser() if value else ROOT_DIR / "run" / "last-model.json"
+
+
+# ---------------------------------------------------------------------------
+# Stage 3D (A1): model identity for reviews
+# ---------------------------------------------------------------------------
+# A review records the model it is expected to use when it is created, the
+# server's identity is checked before the first inference request and after
+# every response, and a review never continues on a different checkpoint.
+# Only /props and /v1/models are read; nothing here generates text.
+
+def _identity_checked_model():
+    """The llama-server handle whose identity can be checked, or None (an
+    in-process backend runs exactly the model it loaded)."""
+    return model if isinstance(model, llm_backend.LlamaServerModel) else None
+
+
+def _expected_model_for_review(explicit: str = "") -> dict:
+    """The model this review should use and where that expectation came from
+    (see model_identity.expected_for_review for the order)."""
+    mode = ms.connection_mode(MODEL_NAME)
+    explicit_value = resolve_model_choice(explicit.strip()) if explicit and explicit.strip() else ""
+    remembered = ms.remembered_model(_last_model_record()) if mode == ms.MODE_MANAGED else ""
+    reported = None
+    if mode == ms.MODE_EXTERNAL and not explicit_value:
+        handle = _identity_checked_model()
+        reported = mi.server_identity(handle.base_url if handle is not None else ms.server_url())
+    return mi.expected_for_review(explicit_value, remembered, MODEL_NAME,
+                                  mode == ms.MODE_EXTERNAL, reported)
+
+
+def _creation_identity_check(explicit: str = ""):
+    """(expected, refusal payload or None) for a review about to be created.
+    Checked only when a llama-server handle is connected; otherwise the same
+    check runs in the review thread before the first inference request."""
+    expected = _expected_model_for_review(explicit)
+    handle = _identity_checked_model()
+    if handle is None:
+        return expected, None
+    check = mi.creation_check(expected, mi.server_identity(handle.base_url))
+    return expected, (check if check["code"] else None)
+
+
+def model_listing(refresh: bool = False) -> dict:
     """
-    Built-in models that are fully cached locally, then any GGUF files found
-    under LLAMA_MODEL_DIRS, then the current model. The built-in list is kept
-    for compatibility; LLAMA_MODEL_DIRS is how other models are offered
-    without editing code.
+    Built-in models that are fully cached locally, then GGUF files found under
+    LLAMA_MODEL_DIRS and in the Hugging Face cache, then the current model.
+    Discovery is cached (model_server.ModelCatalogue); refresh=True rescans.
+    Models that cannot be used (an interrupted download, a missing part) are
+    returned under "excluded" with the reason.
     """
-    choices = []
+    found = _model_catalogue.scan(ms.configured_model_directories(ROOT_DIR, os.environ.get("LLAMA_MODEL_DIRS")), _discovery_hub(),
+                                  refresh=refresh)
+    choices, excluded = [], list(found["excluded"])
+    known = set()
     for choice in MODEL_CHOICES:
         snapshot = _cached_snapshot_for_model(choice["model"])
         if snapshot is None:
             continue
         item = dict(choice)
+        if llm_backend.is_gguf_model(choice["model"]):
+            problem = ms.gguf_problem(choice["model"]) or ms.appraisal_model_problem(choice["model"])
+            if problem:
+                excluded.append({"path": choice["model"], "label": choice["label"],
+                                 "reason": problem, "source": "built-in"})
+                continue
+            item.update(ms.model_file_details(choice["model"]))
+            item["source"] = "built-in"
         item["cached"] = True
         item["cache_path"] = str(snapshot)
         choices.append(item)
+        known.add(ms.file_identity(choice["model"]))
 
-    known = {choice["model"] for choice in choices}
-    for item in ms.discovered_model_choices(os.environ.get("LLAMA_MODEL_DIRS")):
-        if item["model"] in known:
+    excluded = [e for e in excluded if ms.file_identity(e["path"]) not in known]
+    for item in found["models"]:
+        key = ms.file_identity(item["model"])
+        if key in known:
             continue
-        known.add(item["model"])
+        known.add(key)
         item["cached"] = True
         item["cache_path"] = item["model"]
         choices.append(item)
 
-    if not any(choice["model"] == MODEL_NAME for choice in choices):
+    if not ms.appraisal_model_problem(MODEL_NAME) and not any(choice["model"] == MODEL_NAME for choice in choices):
         snapshot = _cached_snapshot_for_model(MODEL_NAME)
         if snapshot is not None:
-            choices.append({
+            item = {
                 "id": MODEL_NAME,
                 "label": MODEL_NAME,
                 "model": MODEL_NAME,
                 "aliases": [],
                 "cached": True,
                 "cache_path": str(snapshot),
-            })
+            }
+            if llm_backend.is_gguf_model(MODEL_NAME):
+                item.update(ms.model_file_details(MODEL_NAME))
+                item["label"] = ms.display_stem(Path(MODEL_NAME).name)
+            choices.append(item)
 
-    return choices
+    return {"models": choices, "excluded": excluded, "searched": found["searched"],
+            "scanned_at": found["scanned_at"]}
+
+
+def installed_model_choices(refresh: bool = False) -> list[dict]:
+    """The selector's entries; see model_listing."""
+    return model_listing(refresh)["models"]
 
 
 def resolve_model_choice(value: str) -> str:
@@ -628,17 +706,138 @@ async def list_models():
 # ---------------------------------------------------------------------------
 # GET /api/models/aliases — UI model switcher choices
 # ---------------------------------------------------------------------------
+def _launcher_detail() -> dict:
+    """This application's coordination state, as the lifecycle controller reads it."""
+    reviewing = any(job.get("status") == "running" for job in review_jobs.values())
+    return {"checkout": str(ROOT_DIR.resolve()), "shared_model_coordination": True,
+            "model_url": ms.server_url(),
+            "busy": bool(model_switch.active_operations() or llm_backend.inference_in_progress() or reviewing),
+            "switching": model_switch.busy(), "pid": os.getpid()}
+
+
+@app.get("/api/launcher/status")
+async def launcher_status():
+    return _launcher_detail()
+
+
+def _launcher_instance() -> str:
+    """normal, dev or isolated, as the lifecycle controller names this application; unknown otherwise."""
+    named = os.environ.get("AMR_LAUNCHER_INSTANCE", "").strip()
+    if named in ("normal", "dev", "isolated"):
+        return named
+    if "launcher-isolated" in os.environ.get("QWEN_REVIEW_STORE", "") or SERVER_PORT == 8093:
+        return "isolated"
+    try:
+        if SERVER_PORT == int(os.environ.get("REVIEWER_DEV_PORT") or 8092):
+            return "dev"
+        if SERVER_PORT == int(os.environ.get("REVIEWER_PORT") or 8091):
+            return "normal"
+    except ValueError:
+        pass
+    return "unknown"
+
+
+def _model_management() -> dict:
+    """
+    Model-switch permission for this application, from the lifecycle
+    controller's decision (the same one the native launcher shows).
+    """
+    instance = _launcher_instance()
+    try:
+        import reviewer_lifecycle as lifecycle
+        controller = lifecycle.Controller(ROOT_DIR, env=dict(os.environ, LLAMA_SERVER_URL=ms.server_url()),
+                                          isolated=instance == "isolated")
+        return controller.model_management(requester=instance, requester_detail=_launcher_detail(),
+                                           caller_pid=os.getpid())
+    except Exception as exc:                                    # noqa: BLE001
+        return {"allowed": False, "management": "unknown", "executor": None, "requester": instance,
+                "reason": f"Model-management permission could not be determined: {exc}"}
+
+
+def _restart_availability(mode: str, permission: dict = None) -> dict:
+    """
+    Whether the browser offers Switch Model Server. llama-server switching is
+    decided by the lifecycle controller; the in-process (MLX) full restart
+    keeps its earlier rule.
+    """
+    if mode == ms.MODE_IN_PROCESS:
+        return ms.restart_availability(mode)
+    permission = permission if permission is not None else _model_management()
+    expected = "controller" if mode == ms.MODE_EXTERNAL else "service"
+    if permission.get("allowed") and permission.get("executor") == expected:
+        return {"available": True, "reason": ""}
+    if permission.get("allowed"):
+        return {"available": False, "reason": (
+            "The model server's verified owner does not match how this application was started, so it is "
+            "not switched from this page. Use the control that started the model server.")}
+    return {"available": False, "reason": permission.get("reason") or ms.EXTERNAL_RESTART_REASON}
+
+
+def _effective_review_configuration(pathway="current", thinking="1", vision="", numerical_checks="0", development_mode="0"):
+    from reviewer_lifecycle import get_json
+    in_process = ms.connection_mode(MODEL_NAME) == ms.MODE_IN_PROCESS
+    props = {} if in_process else (get_json(ms.server_url() + '/props') or {})
+    served = props.get('model_path') or MODEL_NAME
+    loaded = _identity_checked_model()
+    resolved = review_configuration.resolve(pathway=pathway, thinking=thinking, vision=vision,
+        numerical_checks=numerical_checks, development_mode=development_mode,
+        default_vision=rp.VISION_TABLES, effort=llm_backend.reasoning_effort(), model=served,
+        capability=(props.get('modalities') or {}).get('vision'),
+        template_controls=getattr(loaded, 'supports_template_kwargs', True))
+    ready = in_process or (bool(props) and get_json(ms.server_url() + '/health') is not None)
+    if in_process:
+        resolved['sampling'] = 'in-process backend profile'
+    resolved['model_state'] = 'loaded and available' if ready else 'unavailable/unconfirmed'
+    if in_process:
+        resolved['model_state'] = 'loaded in process' if model is not None else 'configured in process; loads on demand'
+    resolved['can_start'] = resolved['can_start'] and ready
+    return resolved
+
+
+@app.get("/api/review/configuration")
+async def effective_review_configuration(pathway: str = "current", thinking: str = "1", vision: str = "", numerical_checks: str = "0", development_mode: str = "0"):
+    try:
+        return await asyncio.to_thread(_effective_review_configuration, pathway, thinking, vision, numerical_checks, development_mode)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @app.get("/api/models/aliases")
 async def list_model_aliases():
+    return _model_payload(refresh=False)
+
+
+def _model_payload(refresh: bool) -> dict:
     mode = ms.connection_mode(MODEL_NAME)
-    restart = ms.restart_availability(mode)
+    permission = _model_management() if mode != ms.MODE_IN_PROCESS else {}
+    restart = _restart_availability(mode, permission)
+    listing = model_listing(refresh)
+    if mode == ms.MODE_EXTERNAL:
+        # The app never stops an external server; each entry carries the
+        # command the user may run themselves after stopping it.
+        for item in listing["models"]:
+            if llm_backend.is_gguf_model(item["model"]):
+                item["external_command"] = ms.external_switch_command(item["model"],
+                                                                      item.get("projector"))
     return {
         "current_model": MODEL_NAME,
-        "models": installed_model_choices(),
+        "models": listing["models"],
+        "excluded": listing["excluded"],
+        "searched": listing["searched"],
+        "scanned_at": listing["scanned_at"],
+        "last_selected": ms.remembered_model(_last_model_record()),
         "mode": mode,
         "restart_available": restart["available"],
         "restart_unavailable_reason": restart["reason"],
+        "model_management": permission,
     }
+
+
+# POST /api/models/refresh -- look again for downloaded models without a
+# restart. Reads directories only; nothing is loaded or stopped.
+@app.post("/api/models/refresh")
+async def refresh_model_list():
+    return await asyncio.to_thread(_model_payload, True)
 
 
 # ---------------------------------------------------------------------------
@@ -662,12 +861,15 @@ def _server_status() -> dict:
                     ensure_model()
                 except Exception:                               # noqa: BLE001
                     pass
-    return ms.build_status(
+    permission = _model_management() if mode != ms.MODE_IN_PROCESS else {}
+    status = ms.build_status(
         mode=mode, url=url, probe=probe, served=served,
         configured_model=MODEL_NAME, switch=model_switch.snapshot(),
-        restart=ms.restart_availability(mode),
+        restart=_restart_availability(mode, permission),
         in_process_loaded=model is not None,
     )
+    status["model_management"] = permission
+    return status
 
 
 @app.get("/api/server/status")
@@ -698,14 +900,46 @@ def _service_command(*args: str) -> list:
 def _switch_in_place(target: str):
     """Load a different GGUF into the managed llama-server; the app stays up."""
     _, llama_port = llm_backend._split_host_port(ms.server_url())
-    command = _service_command("switch-model", "--model", target,
-                               "--llama-port", str(llama_port))
+    args = ["switch-model", "--model", target, "--llama-port", str(llama_port)]
+    # The projector discovery found is named explicitly, so the one reported
+    # in the selector is the one llama-server loads. QWEN_LOAD_MMPROJ=0 still
+    # keeps it out (the launcher checks it first).
+    projector = ms.find_projector(target)["path"]
+    if projector:
+        args += ["--mmproj", projector]
+    command = _service_command(*args)
+    try:
+        timeout = float(os.environ.get("QWEN_STARTUP_TIMEOUT", "600") or 600) + 60
+    except ValueError:
+        timeout = 660.0
+    def service_run(command, **kwargs):
+        return subprocess.run(command, env=dict(os.environ, AMR_MODEL_CALLER_PID=str(os.getpid())), **kwargs)
+    ms.perform_switch(model_switch, target, command=command, cwd=str(ROOT_DIR),
+                      reload=_reload_model, timeout=timeout, run=service_run,
+                      require_identity=True)
+    if model_switch.snapshot().get("state") == "loaded":
+        ms.remember_model(_last_model_record(), target)
+
+
+CONTROL_PATH = ROOT_DIR / "scripts" / "reviewer_control.sh"
+
+
+def _switch_via_controller(target: str):
+    """
+    Switch a model server the lifecycle controller verifiably owns. The
+    controller re-checks permission under the exclusive shared-model lease,
+    stops only its own recorded process and confirms the new identity; this
+    application then reconnects and requires the reported model to match.
+    """
+    bash = "/bin/bash" if Path("/bin/bash").exists() else (shutil.which("bash") or "bash")
+    command = [bash, str(CONTROL_PATH), "switch-model", "--model", target,
+               "--requester", _launcher_instance(), "--caller-pid", str(os.getpid())]
     try:
         timeout = float(os.environ.get("QWEN_STARTUP_TIMEOUT", "600") or 600) + 60
     except ValueError:
         timeout = 660.0
     ms.perform_switch(model_switch, target, command=command, cwd=str(ROOT_DIR),
-                      reload=_reload_model, timeout=timeout)
+                      reload=_reload_model, timeout=timeout, require_identity=True)
 
 
 def _restart_not_started():
@@ -737,6 +971,7 @@ def _restart_after_response(model_choice: str):
         subprocess.Popen(
             cmd,
             cwd=str(ROOT_DIR),
+            env=dict(os.environ, AMR_MODEL_CALLER_PID=str(os.getpid())),
             start_new_session=True,
         )
     except Exception as exc:
@@ -763,6 +998,15 @@ async def restart_server(request: dict):
             {"error": "That model is not fully downloaded locally."},
             status_code=409,
         )
+    if llm_backend.is_gguf_model(resolved_model):
+        problem = ms.gguf_problem(resolved_model) or ms.appraisal_model_problem(resolved_model)
+        if ms.model_file_details(resolved_model).get('projector_candidates', 0) > 1:
+            problem = 'several projectors found; confirm the model/projector pairing first'
+        if problem:
+            return JSONResponse(
+                {"error": f"That model cannot be loaded: {problem}."},
+                status_code=409,
+            )
 
     if any(job.get("status") == "running" for job in review_jobs.values()):
         return JSONResponse(
@@ -778,8 +1022,34 @@ async def restart_server(request: dict):
         return JSONResponse({"error": blocked}, status_code=409)
 
     mode = ms.connection_mode(MODEL_NAME)
+    if mode in (ms.MODE_EXTERNAL, ms.MODE_MANAGED) and llm_backend.is_gguf_model(resolved_model):
+        # One permission decision, shared with the native launcher: switching
+        # only a model server whose process ownership is verified, with no
+        # other reviewer application connected and no model work running.
+        permission = await asyncio.to_thread(_model_management)
+        availability = _restart_availability(mode, permission)
+        if not availability["available"]:
+            payload = {"error": availability["reason"]}
+            if mode == ms.MODE_EXTERNAL and permission.get("management") == "external":
+                payload["manual_command"] = ms.external_switch_command(
+                    resolved_model, ms.find_projector(resolved_model)["path"])
+            return JSONResponse(payload, status_code=409)
+        if mode == ms.MODE_EXTERNAL:
+            if not model_switch.begin(resolved_model):
+                return JSONResponse({"error": _switch_blocked_reason() or "A model is already loading."},
+                                    status_code=409)
+            threading.Thread(target=_switch_via_controller, args=(resolved_model,),
+                             daemon=True).start()
+            return {"status": "switching", "method": "in-place", "model": resolved_model}
+
     if mode == ms.MODE_EXTERNAL:
-        return JSONResponse({"error": ms.EXTERNAL_RESTART_REASON}, status_code=409)
+        # Never stopped from here. The reply names the command the user can
+        # run themselves after stopping their own server.
+        payload = {"error": ms.EXTERNAL_RESTART_REASON}
+        if llm_backend.is_gguf_model(resolved_model):
+            payload["manual_command"] = ms.external_switch_command(
+                resolved_model, ms.find_projector(resolved_model)["path"])
+        return JSONResponse(payload, status_code=409)
 
     # GGUF to GGUF on a llama-server this app's launcher started: replace the
     # model and keep the app running, so loading and failure can be reported.
@@ -1128,6 +1398,17 @@ async def academic_chat_first_stage(request: dict):
             },
             status_code=502,
         )
+    except llm_backend.ReasoningBudgetExhausted as exc:
+        # The model was reachable and generating; it used its whole output
+        # allowance on reasoning. Not reported as "unavailable".
+        return JSONResponse(
+            {
+                "error": ("Academic Chat answer incomplete: the model used its whole "
+                          "output allowance on reasoning and returned no answer."),
+                "detail": str(exc),
+            },
+            status_code=502,
+        )
     except BackendError as exc:
         return JSONResponse(
             {
@@ -1215,6 +1496,17 @@ async def academic_chat_draft(request: dict):
         return JSONResponse(
             {
                 "error": "Academic Chat model returned invalid structured output.",
+                "detail": str(exc),
+            },
+            status_code=502,
+        )
+    except llm_backend.ReasoningBudgetExhausted as exc:
+        # The model was reachable and generating; it used its whole output
+        # allowance on reasoning. Not reported as "unavailable".
+        return JSONResponse(
+            {
+                "error": ("Academic Chat answer incomplete: the model used its whole "
+                          "output allowance on reasoning and returned no answer."),
                 "detail": str(exc),
             },
             status_code=502,
@@ -1402,14 +1694,29 @@ async def start_review(
     development_mode: str = Form(""),
     supplements: list[UploadFile] | None = File(None),
     expected_model: str = Form(""),
+    pathway: str = Form("current"),
+    numerical_checks: str = Form("0"),
 ):
+    pathway = pathway if isinstance(pathway, str) else "current"
+    if pathway not in ("current", "integrated"):
+        raise HTTPException(status_code=400, detail="Unknown appraisal pathway")
     if model_switch.busy():
         raise HTTPException(status_code=409, detail=(
             "A model is loading. Start the review when the status shows it loaded."))
+    if pathway == "integrated" and not review_configuration.model_profile(
+            getattr(_identity_checked_model(), 'model_path', MODEL_NAME))['reasoning_controls'] or (pathway == 'integrated' and not getattr(_identity_checked_model(), 'supports_template_kwargs', True)):
+        raise HTTPException(status_code=409, detail="Integrated medium-reasoning compatibility is unconfirmed for this model. Use Established review or a supported reasoning profile.")
+    # Direct Python callers may pass the FastAPI default object itself.
     expected_model = expected_model if isinstance(expected_model, str) else ""
-    expected_identity, refusal = await asyncio.to_thread(_creation_identity_check, expected_model)
-    if refusal is not None:
-        return JSONResponse(status_code=409, content={"detail": refusal["message"], "model_identity": refusal})
+    # Stage 3D (A1): the review is created only when the loaded model is the
+    # one it is expected to use. An explicit selection (for example 27B, or
+    # confirming the loaded model after a refusal) is always honoured.
+    expected_identity, identity_refusal = await asyncio.to_thread(_creation_identity_check, expected_model)
+    if identity_refusal is not None:
+        return JSONResponse(status_code=409, content={"detail": identity_refusal["message"],
+                                                      "model_identity": identity_refusal})
+    # A one-review confirmation changes only this job. Persistent preferences
+    # are written exclusively by the explicit browser model-switch endpoint.
     # Direct Python callers omit the optional FastAPI File parameter.
     supplements = supplements if isinstance(supplements, list) else []
     uploads = [file, *supplements]
@@ -1485,9 +1792,18 @@ async def start_review(
         shutil.rmtree(tmp_dir, ignore_errors=True)
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
+    try:
+        _review_model_leases[job_id] = shared_access.Lease(ms.server_url())
+    except shared_access.ModelBusy as exc:
+        model_switch.release(REVIEW_OPERATION)
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
     review_jobs[job_id] = {
         "status": "running",
-        "thinking": want_thinking,
+        "pathway": pathway,
+        "numerical_checks": pathway == "integrated" and numerical_checks == "1",
+        "thinking": True if pathway == "integrated" else want_thinking,
         "thinking_choice": choice or "server default",
         "thinking_scope": thinking_scope,
         "vision": want_vision,
@@ -1502,9 +1818,9 @@ async def start_review(
             {"path": str(path), "name": Path((upload.filename or path.name).replace("\\", "/")).name}
             for path, upload in zip(paths[1:], supplements)
         ],
+        "cancel_requested": False,
         "expected_model_request": expected_model.strip(),
         "expected_model_identity": expected_identity,
-        "cancel_requested": False,
     }
 
     # Run review in background thread
@@ -1516,11 +1832,140 @@ async def start_review(
         thread.start()
     except BaseException:
         review_jobs.pop(job_id, None)
+        lease = _review_model_leases.pop(job_id, None)
+        if lease: lease.close()
         model_switch.release(REVIEW_OPERATION)
         shutil.rmtree(tmp_dir, ignore_errors=True)
         raise
 
     return {"job_id": job_id, "status": "running"}
+
+
+# ---------------------------------------------------------------------------
+# Integrated-pathway eligibility and computational checks (no inference)
+# ---------------------------------------------------------------------------
+_eligibility_cache: dict = {}
+_ELIGIBILITY_CACHE_MAX = 32
+
+
+def _in_fresh_thread(fn, *args, **kwargs):
+    """Run fn in a new thread, so a review's evidence context is not touched."""
+    box = {}
+
+    def work():
+        try:
+            box["result"] = fn(*args, **kwargs)
+        except BaseException as exc:  # noqa: BLE001
+            box["error"] = exc
+    thread = threading.Thread(target=work, name="no-inference-helper", daemon=True)
+    thread.start()
+    thread.join()
+    if "error" in box:
+        raise box["error"]
+    return box["result"]
+
+
+def _eligibility(paths, names, vision_requested: bool) -> dict:
+    """Integrated eligibility for these inputs, cached by input bytes and Vision request."""
+    key = ieligibility.input_key(paths, vision_requested)
+    cached = _eligibility_cache.get(key)
+    if cached is not None:
+        return dict(cached, cached=True)
+    result = _in_fresh_thread(ieligibility.assess, list(zip(paths, names)), vision_requested,
+                              _identity_checked_model(), tokenizer)
+    result = dict(result, input_key=key, assessed_at=time.strftime("%Y-%m-%dT%H:%M:%S%z"))
+    if len(_eligibility_cache) >= _ELIGIBILITY_CACHE_MAX:
+        _eligibility_cache.pop(next(iter(_eligibility_cache)))
+    _eligibility_cache[key] = result
+    return dict(result, cached=False)
+
+
+def _vision_requested(choice) -> bool:
+    return bool(rp.VISION_TABLES if choice is None else choice)
+
+
+@app.post("/api/review/eligibility")
+async def review_eligibility(
+    file: UploadFile = File(...),
+    supplements: list[UploadFile] | None = File(None),
+    vision: str = Form(""),
+):
+    """Whether the integrated pathway can take these inputs whole. Information
+    only: the selected pathway and the default are never changed."""
+    supplements = supplements if isinstance(supplements, list) else []
+    uploads = [file, *supplements]
+    for upload in uploads:
+        if Path(upload.filename or "").suffix.lower() not in SUPPORTED_REVIEW_SUFFIXES:
+            raise HTTPException(status_code=400, detail="Unsupported file type.")
+    choice = str(vision).strip().lower()
+    want_vision = True if choice in ("1", "true", "on", "yes") else False if choice in ("0", "false", "off", "no") else None
+    tmp_dir = Path(tempfile.mkdtemp(prefix="eligibility_"))
+    try:
+        paths, names, written = [], [], 0
+        for i, upload in enumerate(uploads):
+            suffix = Path(upload.filename or "").suffix.lower()
+            destination = tmp_dir / (f"supplement_{i}{suffix}" if i else f"upload{suffix}")
+            with open(destination, "wb") as out:
+                while True:
+                    chunk = upload.file.read(REVIEW_UPLOAD_CHUNK_BYTES)
+                    if not chunk:
+                        break
+                    written += len(chunk)
+                    if written > MAX_REVIEW_UPLOAD_BYTES:
+                        raise HTTPException(status_code=413, detail="Upload exceeds the review upload limit.")
+                    out.write(chunk)
+            paths.append(destination)
+            name = Path((upload.filename or destination.name).replace("\\", "/")).name
+            names.append(name if i == 0 else f"Supplement {i}: {name}")
+        try:
+            return await asyncio.to_thread(_eligibility, paths, names, _vision_requested(want_vision))
+        except Exception as exc:  # noqa: BLE001
+            return JSONResponse({"state": "undetermined", "explanation": f"Eligibility could not be assessed ({type(exc).__name__}: {exc}).",
+                                 "budget": None}, status_code=200)
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+
+
+def _record_pathway_selection(job_id: str, execution: dict, file_path: Path) -> None:
+    """Record the reviewer's pathway choice and the integrated eligibility in
+    the execution record. Never changes the pathway; failures are recorded."""
+    job = review_jobs.get(job_id) or {}
+    selected = "integrated" if job.get("pathway") == "integrated" else "current"
+    started = time.monotonic()
+    try:
+        paths = [Path(file_path)] + [Path(s["path"]) for s in job.get("supplements", [])]
+        names = [Path(job.get("filename") or Path(file_path).name).name] + \
+                [f"Supplement {i}: {s['name']}" for i, s in enumerate(job.get("supplements", []), 1)]
+        eligibility = _eligibility(paths, names, _vision_requested(job.get("vision")))
+    except Exception as exc:  # noqa: BLE001
+        eligibility = {"state": "undetermined", "explanation": f"not assessed ({type(exc).__name__}: {exc})"}
+    eligibility = dict(eligibility, assessment_seconds=round(time.monotonic() - started, 3))
+    execution["integrated_eligibility"] = eligibility
+    execution["pathway_selection"] = {
+        "selected": selected, "default": "current", "selected_by": "reviewer",
+        "automatic_switch": False,
+        "integrated_eligibility_state": eligibility.get("state"),
+        "note": "Eligibility is recorded for information; the pathway was not changed because of it."}
+
+
+def _attach_computational_checks(job_id: str) -> None:
+    """Deterministic computational checks for a newly completed review (no model)."""
+    job = review_jobs.get(job_id)
+    if not job or job.get("status") != "complete":
+        return
+    verification_record = job.get("source_verification")
+    if not isinstance(verification_record, dict) or "computational_checks" in verification_record:
+        return
+    sources = job.get("verification_sources") or job.get("sources") or ({"manuscript": job["text"]} if job.get("text") else {})
+    started = time.monotonic()
+    result = cchecks.safe_run(sources)
+    result["seconds"] = round(time.monotonic() - started, 3)
+    verification_record["computational_checks"] = result
+    execution = job.get("execution")
+    if isinstance(execution, dict):
+        execution.setdefault("actual", {})["computational_checks"] = {
+            "findings": len(result.get("findings") or []), "error": result.get("error"),
+            "seconds": result["seconds"], "model_calls": 0}
 
 
 class ReviewCancelled(Exception):
@@ -1628,9 +2073,14 @@ async def ask_about_review(job_id: str, request: dict):
         searched = [{"note": name, "heading": f"Page {page}" if page else "Page unknown", "score": None}
                     for name, page, _ in selected]
     authenticated = []
-    sources = job.get("verification_sources") or job.get("sources") or {}
+    sources = job.get("verification_sources") or job.get("sources") or ({"manuscript": job["text"]} if job.get("text") else {})
     docs = _passage_documents(job_id)
-    for quote in dict.fromkeys(rp._quoted_spans(answer)):
+    import manuscript_answer_presentation as answer_presentation
+    # The provenance appendix repeats quotations; inspect the generated answer once.
+    answer_body = answer.split("\n\n## Quotation source locations", 1)[0]
+    displayed_check = answer_presentation.present(answer_body, problems, sources,
+        list(rp._quoted_spans(answer_body)) + list(rp._short_quoted_spans(answer_body)))
+    for quote in displayed_check['located_quotes']:
         # Refuse cross-document ambiguity. Never authenticate against review prose.
         passages = [ec.passage(quote, {name: body}, "Manuscript answer")
                     for name, body in sources.items()]
@@ -1642,7 +2092,9 @@ async def ask_about_review(job_id: str, request: dict):
     return {
         "authenticated_passages": authenticated,
         "answer": answer,
-        "check": rp.format_answer_check(answer, problems),
+        "check": displayed_check["check"],
+        "check_details": displayed_check["check_details"],
+        "possible_passages": displayed_check["possible_passages"],
         "problems": problems,
         "passages": found,
         "provenance": provenance(SOURCE_MANUSCRIPT,
@@ -1840,22 +2292,55 @@ def _run_review(job_id: str, file_path: Path, domain: str, tmp_dir: Path):
     """Run the full review pipeline (called in background thread)."""
     _record_input_digests(job_id, file_path)
     identity_guard = None
+    review_started = time.monotonic()
     try:
         ensure_model()
 
         execution = _review_execution_configuration(review_jobs.get(job_id, {}))
+        integrated = review_jobs.get(job_id, {}).get("pathway") == "integrated"
+        execution["pathway"] = "integrated" if integrated else "current"
+        if not review_configuration.model_profile(getattr(_identity_checked_model(), 'model_path', MODEL_NAME))['reasoning_controls']:
+            for stage in ('evidence_gathering', 'final_synthesis'):
+                execution['resolved'][stage] = {'enable_thinking': False, 'reasoning_effort': None, 'control_status': 'model/template defaults; application control unsupported'}
+        if integrated:
+            execution["appraisal_policy"] = "integrated-reviewer-assistance-v1"
+            execution["requested"]["reasoning_effort"] = "medium"
+            execution["resolved"]["evidence_gathering"] = {"enable_thinking": True, "reasoning_effort": "medium", "executed": False}
+            execution["resolved"]["final_synthesis"] = {"enable_thinking": True, "reasoning_effort": "medium", "executed": False}
+            execution["resolved"]["planned_final_synthesis_passes"] = 0
+            execution["resolved"].update(integrated_appraisal={"enable_thinking": True, "reasoning_effort": "medium"},
+                                         additional_model_checks=False, numerical_checks=review_jobs[job_id].get("numerical_checks", False))
+        from reviewer_lifecycle import get_json
+        try:
+            props = (get_json(ms.server_url() + '/props') or {}) if _identity_checked_model() is not None else {}
+        except Exception:
+            props = {}  # Diagnostic availability must not replace identity-guard checks.
+        execution['inference_configuration'] = {
+            'model_path': props.get('model_path') or MODEL_NAME,
+            'server_build': props.get('build_info'),
+            'context': (props.get('default_generation_settings') or {}).get('n_ctx'),
+            'server_generation_defaults': (props.get('default_generation_settings') or {}).get('params'),
+            'profile': review_configuration.model_profile(props.get('model_path') or MODEL_NAME),
+            'template': props.get('chat_template'),
+            'projector': 'Not independently reported by server; see owned launcher record when available',
+            'source': 'server properties at review start; native receipts record per-request overrides'}
         review_jobs[job_id]["execution"] = execution
+        _record_pathway_selection(job_id, execution, file_path)
+        # Stage 3D (A1): the expected model, checked before any inference.
         handle = _identity_checked_model()
         if handle is not None:
             job = review_jobs.get(job_id, {})
-            expected = job.get("expected_model_identity") or _expected_model_for_review(job.get("expected_model_request", ""))
-            identity_guard = mi.IdentityGuard(expected.get("identity"), expected.get("source") or "", handle.base_url)
+            expected = job.get("expected_model_identity") or _expected_model_for_review(
+                job.get("expected_model_request", ""))
+            identity_guard = mi.IdentityGuard(expected.get("identity"), expected.get("source") or "",
+                                              handle.base_url)
             try:
                 identity_guard.verify_before_inference()
             finally:
                 execution["model_identity"] = identity_guard.summary()
         else:
-            execution["model_identity"] = {"state": "not applicable", "reason": "in-process backend uses the loaded model"}
+            execution["model_identity"] = {"schema_version": mi.SCHEMA_VERSION, "state": "not applicable",
+                                           "reason": "in-process backend: the loaded model is the model used"}
         ea.execution("appraisal_policy", execution["appraisal_policy"])
         ea.execution("requested", execution["requested"])
         ea.execution("resolved", execution["resolved"])
@@ -1888,14 +2373,21 @@ def _run_review(job_id: str, file_path: Path, domain: str, tmp_dir: Path):
             rp.vision_usage(vision_record["usage"]),
             llm_backend.identity_guard(identity_guard),
         ):
-            _run_review_inner(job_id, file_path, domain, tmp_dir)
+            if integrated:
+                import integrated_appraisal
+                try:
+                    integrated_appraisal.run_job(job_id, file_path, tmp_dir, sys.modules[__name__])
+                finally:
+                    shutil.rmtree(tmp_dir, ignore_errors=True)
+            else:
+                _run_review_inner(job_id, file_path, domain, tmp_dir)
     except mi.ModelIdentityError as e:
         if job_id in review_jobs:
             review_jobs[job_id]["status"] = "error"
             review_jobs[job_id]["error"] = str(e)
             review_jobs[job_id]["model_identity_error"] = {"code": e.code, "message": str(e)}
             _add_progress(job_id, f"Stopped: {e}")
-    except llm_backend.InferenceCancelledError:
+    except (ReviewCancelled, llm_backend.InferenceCancelledError):
         if job_id in review_jobs:
             review_jobs[job_id]["status"] = "cancelled"
             review_jobs[job_id]["error"] = None
@@ -1911,17 +2403,21 @@ def _run_review(job_id: str, file_path: Path, domain: str, tmp_dir: Path):
         # leave switching blocked. Nothing below uses the model. Never goes
         # below zero for direct callers.
         model_switch.release(REVIEW_OPERATION)
+        lease = _review_model_leases.pop(job_id, None)
+        if lease: lease.close()
         if job_id in review_jobs:
             execution = review_jobs[job_id].get("execution")
             if execution is not None and identity_guard is not None:
                 execution["model_identity"] = identity_guard.summary()
             if execution is not None:
                 execution["actual"].update(llm_backend.reasoning_stats())
+                execution["actual"]["review_wall_seconds"] = round(time.monotonic() - review_started, 3)
                 execution["actual"]["text_generations"] = llm_backend.reasoning_stats()["generations"]
                 execution["actual"]["vision"] = review_jobs[job_id].get("vision_record", {}).get("usage", {})
                 ea.execution("actual", execution["actual"])
                 execution["actual"].update(ea.execution_totals())
             review_jobs[job_id]["evidence_availability"] = ea.current_status()
+            _attach_computational_checks(job_id)
         _persist_review(job_id)
         # Worker-level failures can happen before _run_review_inner() acquires
         # ownership of cleanup, so the thread boundary guarantees it as well.
@@ -2068,8 +2564,46 @@ def _verification_sources(per_file_text: dict, per_file_tables: dict) -> dict:
     return sources
 
 
+# Every review that completed was run with a 32,768-token llama-server
+# context. Below that, the file and final syntheses cannot fit their fixed
+# prompt and return a "could not fit" placeholder without calling the model,
+# so a review spends its whole chunk stage and then fails. Refuse at the start
+# instead. QWEN_MIN_REVIEW_CONTEXT=0 disables the check.
+MIN_REVIEW_CONTEXT_TOKENS = int(os.environ.get("QWEN_MIN_REVIEW_CONTEXT", "32768"))
+_CONTEXT_STUB_MARKER = "Synthesis could not fit the available context"
+
+
+def _context_advice(context: int) -> str:
+    return (
+        f"llama-server reports a context window of {context:,} tokens per request; "
+        f"reviews need at least {MIN_REVIEW_CONTEXT_TOKENS:,}. Restart llama-server with "
+        f"--ctx-size 32768 (with --parallel N, also pass --kv-unified, or give "
+        f"--ctx-size N x 32768, because otherwise the window is divided between slots). "
+        f"Check with: curl -s http://127.0.0.1:8081/props"
+    )
+
+
+def _check_review_context(job_id: str) -> None:
+    if MIN_REVIEW_CONTEXT_TOKENS <= 0:
+        return
+    try:
+        # Ask the server afresh: the window is cached per model object, and an
+        # externally restarted llama-server may now have a different one.
+        loaded = getattr(llm_backend, "_LAST_LOADED_MODEL", None)
+        if hasattr(loaded, "_context_size"):
+            loaded._context_size = None
+        context = int(llm_backend.available_context())
+    except Exception:
+        return  # unknown: do not block; the synthesis check still applies
+    if 0 < context < MIN_REVIEW_CONTEXT_TOKENS:
+        raise ValueError("Review not started: the context window is too small. "
+                         + _context_advice(context))
+    _add_progress(job_id, f"Model context window: {context:,} tokens.")
+
+
 def _run_review_inner(job_id: str, file_path: Path, domain: str, tmp_dir: Path):
     try:
+        _check_review_context(job_id)
         supplementary = review_jobs[job_id].get("supplements", [])
         primary_name = Path(str(review_jobs[job_id].get("filename") or file_path.name).replace("\\", "/")).name
         inputs = [(file_path, f"Primary manuscript: {primary_name}" if supplementary else file_path.name)]
@@ -2080,6 +2614,8 @@ def _run_review_inner(job_id: str, file_path: Path, domain: str, tmp_dir: Path):
         # Chunk-level candidates from every file, kept only so the final review
         # can account for them deterministically. Never supplied to a model.
         accounted_candidates = []
+        all_observations, file_observation_records, final_observation_records = [], [], []
+        numerical_records = []
         all_extraction_notes = []
 
         # Diagnostic-only review trace. This records intermediate outputs
@@ -2114,7 +2650,8 @@ def _run_review_inner(job_id: str, file_path: Path, domain: str, tmp_dir: Path):
                 )
 
             manifest = rp.structure_evidence(source_name, text, table_blocks)
-            tables_text = rp.tables_for_prompt(table_blocks)
+            tables_text = rp.tables_for_prompt(table_blocks, source_text=text, source_name=source_name)
+            numerical_records.extend(ne.compare(text, table_blocks, source_name))
             appraisal_context = ""
             if source_index == 0:
                 primary_context = appraisal_context
@@ -2157,6 +2694,8 @@ def _run_review_inner(job_id: str, file_path: Path, domain: str, tmp_dir: Path):
                 )
 
             finding_groups = rp.group_candidate_findings(candidate_findings)
+            observations = oa.observations(candidate_findings, chunks, namespace=f"D{source_index + 1}")
+            file_observation_output = []
 
             # Priority 4C observational candidate triage.
             #
@@ -2186,7 +2725,14 @@ def _run_review_inner(job_id: str, file_path: Path, domain: str, tmp_dir: Path):
             candidate_proposition_verification_raw = []
             candidate_proposition_verification_error = ""
 
-            if candidate_findings:
+            observational_enabled = rp.observational_calls_enabled()
+            if candidate_findings and not observational_enabled:
+                # Calls 8-10 of the audited review: their outputs are traced only
+                # and feed no prompt, verification, accounting or export.
+                candidate_triage_note = (
+                    "Not run: observational whole-file calls are disabled "
+                    "(QWEN_OBSERVATIONAL_CALLS=0, the default).")
+            if candidate_findings and observational_enabled:
                 _check_review_cancelled(job_id)
                 _add_progress(
                     job_id,
@@ -2321,7 +2867,18 @@ def _run_review_inner(job_id: str, file_path: Path, domain: str, tmp_dir: Path):
                     appraisal_context=appraisal_context,
                     manifest_summary=manifest_summary,
                     tables_text=tables_text,
+                    **({"observations": observations, "accounting_sink": file_observation_output}
+                       if observations else {}),
                 )
+            if observations:
+                file_record = (file_observation_output[0] if file_observation_output else
+                               oa.split_output(file_summary, observations, "file")[1])
+                file_observation_records.append(file_record)
+                for observation, disposition in zip(observations, file_record["records"]):
+                    observation["file_decision"] = {k: disposition[k] for k in
+                        ("disposition", "target", "reason", "complete", "problems")}
+                    observation["transformations"] = disposition.get("transformations", [])
+                all_observations.extend(observations)
 
             trace["files"].append({
                 "source_name": source_name,
@@ -2344,6 +2901,9 @@ def _run_review_inner(job_id: str, file_path: Path, domain: str, tmp_dir: Path):
                 "candidate_triage_raw": list(candidate_triage_raw),
                 "candidate_triage_budget": candidate_triage_budget,
                 "candidate_triage_note": candidate_triage_note,
+                "observational_calls": {"enabled": observational_enabled,
+                                        "flag": "QWEN_OBSERVATIONAL_CALLS",
+                                        "default": "0 (disabled)"},
                 "candidate_triage_error": candidate_triage_error,
                 "combined_chunk_review": combined,
                 "tables_text": tables_text,
@@ -2366,7 +2926,7 @@ def _run_review_inner(job_id: str, file_path: Path, domain: str, tmp_dir: Path):
         chunks = per_file_chunks[source_name]
         if supplementary:
             tables_text = "\n\n".join(
-                f"## {name}\n{rp.tables_for_prompt(tables)}"
+                f"## {name}\n{rp.tables_for_prompt(tables, per_file_text[name], name)}"
                 for name, tables in per_file_tables.items())
             extraction_notes = all_extraction_notes
         synthesis_options = {"primary_source": source_name} if supplementary else {}
@@ -2388,6 +2948,22 @@ def _run_review_inner(job_id: str, file_path: Path, domain: str, tmp_dir: Path):
         # (below). QWEN_SOURCE_VERIFICATION=0 restores the previous behaviour.
         use_source_verification = sv.enabled()
         accounting_context = sca.synthesis_context(trace["files"])
+
+        # Deterministic statistics depend only on the extracted text and the
+        # numerical comparison records, both complete here. Run them before
+        # synthesis so the appraisal can see them. The post-verification run
+        # below is unchanged and remains the exported record; this one has no
+        # model-item links and is kept so an export exists if synthesis fails.
+        pre_synthesis_statistics = None
+        if rp.statistics_before_synthesis_enabled():
+            pre_synthesis_statistics = rp.deterministic_statistical_checks(
+                per_file_text, numerical_records, model_items=(), manuscript_id=job_id)
+            review_jobs[job_id]["pre_synthesis_statistics"] = pre_synthesis_statistics
+            trace["pre_synthesis_statistics"] = pre_synthesis_statistics
+        evidence_inputs = ({"manuscripts": dict(per_file_text), "statistics": pre_synthesis_statistics,
+                            "numerical_records": list(numerical_records),
+                            "extraction_notes": list(extraction_notes or [])}
+                           if all_observations else {})
         for attempt in range(passes):
             _check_review_cancelled(job_id)
             label = f" (pass {attempt + 1} of {passes})" if passes > 1 else ""
@@ -2398,7 +2974,7 @@ def _run_review_inner(job_id: str, file_path: Path, domain: str, tmp_dir: Path):
             temperature = None if attempt == 0 else rp.REPEAT_PASS_TEMPERATURE
             print(f"[synthesis] pass {attempt + 1} of {passes} "
                   f"(temperature={temperature or rp.TEMPERATURE})", flush=True)
-            accounting_output = []
+            accounting_output, observation_output = [], []
             draft = rp.synthesize_report(
                 model, tokenizer, file_summaries,
                 all_manifests=all_manifests,
@@ -2407,7 +2983,13 @@ def _run_review_inner(job_id: str, file_path: Path, domain: str, tmp_dir: Path):
                 **({"accounting_context": accounting_context, "accounting_sink": accounting_output}
                    if accounting_context["candidate_ids"] else {}),
                 **synthesis_options,
+                **({"observations": all_observations, "observation_sink": observation_output}
+                   if all_observations else {}),
+                **evidence_inputs,
             )
+            if all_observations:
+                final_observation_records.append(observation_output[0] if observation_output else
+                    oa.split_output(draft, all_observations, "final")[1])
 
             execution = review_jobs[job_id].get("execution")
             if execution is not None:
@@ -2485,6 +3067,17 @@ def _run_review_inner(job_id: str, file_path: Path, domain: str, tmp_dir: Path):
         # evidence, a disposition per item applied by the application.
         verification = None
         verification_note = ""
+        # Stage 3A: deterministic claim-scope pointers (baseline equivalence;
+        # causal language under a non-random or confounded design) go to the
+        # existing verifier as automated flags. No model call is added.
+        claim_scope_screen = None
+        try:
+            import claim_scope
+            claim_scope_screen = claim_scope.screen(final_report, all_observations)
+            all_corrections.extend(claim_scope_screen["messages"])
+        except Exception as exc:  # noqa: BLE001 - a screen failure must not stop the review
+            claim_scope_screen = {"error": f"{type(exc).__name__}: {exc}", "flags": [], "messages": []}
+        trace["claim_scope"] = claim_scope_screen
         if use_source_verification:
             _check_review_cancelled(job_id)
             _add_progress(job_id, "Verifying report items against the manuscript...")
@@ -2512,6 +3105,7 @@ def _run_review_inner(job_id: str, file_path: Path, domain: str, tmp_dir: Path):
             _add_progress(job_id, f"Source verification {verification_note}.")
             trace["source_verification"] = dict(verification.as_dict(),
                                                 raw_output=list(verification_raw))
+        bound_observation_records = oa.finalise(final_observation_records, final_report, verification)
         trace["merged_pre_postprocessing"] = final_report
         trace["final_tables_text"] = tables_text
 
@@ -2534,6 +3128,17 @@ def _run_review_inner(job_id: str, file_path: Path, domain: str, tmp_dir: Path):
         # Half a report is still valid markdown, and reads as though it were
         # meant to end where it does. It should arrive as a failure instead.
         cut_short = rp.report_looks_truncated(final_report)
+        if cut_short and _CONTEXT_STUB_MARKER in final_report:
+            try:
+                context = int(llm_backend.available_context())
+            except Exception:
+                context = 0
+            raise ValueError(
+                "The synthesis was not attempted: its prompt could not fit the "
+                "model's context window, so no model call was made. "
+                + (_context_advice(context) if context else
+                   "Restart llama-server with --ctx-size 32768.")
+            )
         if cut_short:
             raise ValueError(
                 f"The synthesis is incomplete: {cut_short}. In thinking mode "
@@ -2584,8 +3189,26 @@ def _run_review_inner(job_id: str, file_path: Path, domain: str, tmp_dir: Path):
         )
         if verification is not None:
             final_report += sv.format_record(verification, candidate_accounting)
+        observation_records = file_observation_records + bound_observation_records
+        if observation_records:
+            if not all(r["complete"] for r in observation_records):
+                final_report = oa.notice(final_report, oa.warning(observation_records))
+            final_report += "\n\n## Observation accounting audit\n\n" + "\n".join(
+                oa.render_record(record) for record in observation_records)
         final_report += quote_sources
         final_report += rp.format_citation_check(report_problems, final_report)
+
+        # Host-generated checks are appended only after model verification and
+        # observation accounting. They never enter the AI observation register.
+        deterministic_statistics = rp.deterministic_statistical_checks(
+            per_file_text, numerical_records,
+            model_items=verification.items if verification is not None else sv.extract_items(final_report),
+            manuscript_id=job_id)
+        if pre_synthesis_statistics is not None:
+            trace["pre_synthesis_statistics_check"] = rp.statistics_bundles_agree(
+                pre_synthesis_statistics, deterministic_statistics)
+        final_report += statistical_verification.render(deterministic_statistics)
+        final_report += (f"\n[Download statistical verification (JSON)](/api/review/statistical-verification/{job_id})\n")
 
         # Add header
         from datetime import datetime
@@ -2616,7 +3239,7 @@ def _run_review_inner(job_id: str, file_path: Path, domain: str, tmp_dir: Path):
             header = header[:header.index("Input files:")] + "Input files:\n" + "\n".join(
                 f"- {name}" for _, name in inputs) + "\n\nEvidence inventory:\n" + "\n".join(
                 f"- **{m.source_name}**: {m.summary_text()}" for m in all_manifests) + "\n\n---\n\n"
-        final_report = header + final_report
+        final_report = header + oa.notice(final_report, ne.summary(numerical_records))
 
         # --- Generate human-facing evidence appendix deterministically ---
         _add_progress(job_id, "Generating human evidence appendix...")
@@ -2643,6 +3266,14 @@ def _run_review_inner(job_id: str, file_path: Path, domain: str, tmp_dir: Path):
             "verification": verification.as_dict() if verification is not None else
                             {"status": "disabled (QWEN_SOURCE_VERIFICATION=0)"},
             "candidate_accounting": candidate_accounting,
+            "observation_accounting": observation_records,
+            "numerical_evidence": numerical_records,
+            # Deterministic p-value / significance checks of findings that allege
+            # a contradiction; recorded for audit, never applied to the report.
+            "statistical_checks": _statistical_checks(final_report, citation_source, numerical_records),
+            "deterministic_statistics": deterministic_statistics,
+            # Stage 3A: pointers given to the verifier (never findings or rejections).
+            "claim_scope": claim_scope_screen,
         }
 
         review_jobs[job_id]["text"] = text
@@ -2656,21 +3287,22 @@ def _run_review_inner(job_id: str, file_path: Path, domain: str, tmp_dir: Path):
         except Exception as exc:  # Diagnostics must never change review completion.
             review_jobs[job_id]["synthesis_concern_accounting_error"] = str(exc)
             print(f"[synthesis-accounting] diagnostic unavailable for {job_id}: {exc}", flush=True)
+        # Stage 3D (A1): a review whose identity check failed is never marked
+        # complete, even if a caller swallowed the ModelIdentityError.
         llm_backend.raise_if_identity_compromised()
         review_jobs[job_id]["status"] = "complete"
         _add_progress(job_id, "Review complete.")
-
-    except mi.ModelIdentityError as e:
-        if job_id in review_jobs:
-            review_jobs[job_id]["status"] = "error"
-            review_jobs[job_id]["error"] = str(e)
-            review_jobs[job_id]["model_identity_error"] = {"code": e.code, "message": str(e)}
-            _add_progress(job_id, f"Stopped: {e}")
 
     except (ReviewCancelled, llm_backend.InferenceCancelledError):
         review_jobs[job_id]["status"] = "cancelled"
         review_jobs[job_id]["error"] = None
         _add_progress(job_id, "Review cancelled.")
+
+    except mi.ModelIdentityError as e:
+        review_jobs[job_id]["status"] = "error"
+        review_jobs[job_id]["error"] = str(e)
+        review_jobs[job_id]["model_identity_error"] = {"code": e.code, "message": str(e)}
+        _add_progress(job_id, f"Stopped: {e}")
 
     except Exception as e:
         review_jobs[job_id]["status"] = "error"
@@ -2689,6 +3321,27 @@ def _run_review_inner(job_id: str, file_path: Path, domain: str, tmp_dir: Path):
 # ---------------------------------------------------------------------------
 # GET /api/review/status/{job_id} — SSE progress stream
 # ---------------------------------------------------------------------------
+def _statistical_checks(report, citation_source, numerical_records):
+    """Audit record of the deterministic checks; a failure here never stops a review."""
+    sources = citation_source if isinstance(citation_source, dict) else {"manuscript": citation_source or ""}
+    try:
+        return sc.assess_items(sv.extract_items(report), sources, numerical_records)
+    except Exception as exc:  # noqa: BLE001 - diagnostics must not change review completion
+        return [{"error": f"{type(exc).__name__}: {exc}"}]
+
+
+def _presentation_report(job):
+    """The displayed appraisal: current authentication labels and evidence
+    status from the saved records. Line identity is preserved; the stored
+    report and its original download are unchanged."""
+    sources = job.get("verification_sources") or job.get("sources") or ({"manuscript": job["text"]} if job.get("text") else None)
+    report = rp.refresh_authentication_labels(job.get("report") or "", sources)
+    report = evidence_status.present(report, job.get("source_verification"), sources)
+    if ((job.get("source_verification") or {}).get("verification") or {}).get("status") == "appraisal_only":
+        report = reviewer_presentation.integrated_text(report)
+    return report
+
+
 @app.get("/api/review/status/{job_id}")
 async def review_status(job_id: str):
     _restore_review(job_id)
@@ -2712,7 +3365,7 @@ async def review_status(job_id: str):
             if job["status"] == "complete":
                 data = json.dumps({
                     "type": "complete",
-                    "report": job["report"],
+                    "report": _presentation_report(job),
                     "has_appendix": bool(job.get("appendix")),
                     "has_development_trace": bool(job.get("development_mode") and job.get("trace")),
                     "has_evidence_cards": bool(
@@ -2749,7 +3402,9 @@ async def download_report(job_id: str):
 
     filename = job.get("filename", "document").rsplit(".", 1)[0]
     return JSONResponse(
-        content={"report": job["report"], "filename": f"{filename}_appraisal.md"},
+        content={"report": (_presentation_report(job) if
+            ((job.get("source_verification") or {}).get("verification") or {}).get("status") == "appraisal_only"
+            else job["report"]), "filename": f"{filename}_appraisal.md"},
     )
 
 
@@ -2814,6 +3469,33 @@ async def download_source_verification(job_id: str):
     return JSONResponse(content=job["source_verification"])
 
 
+@app.get("/api/review/statistical-verification/{job_id}")
+async def download_statistical_verification(job_id: str):
+    """Export only checks recorded by that review; never analyse old reviews here."""
+    _restore_review(job_id)
+    job = review_jobs.get(job_id) or {}
+    checks = (job.get('source_verification') or {}).get('deterministic_statistics')
+    if checks is None and job.get('pre_synthesis_statistics') is not None:
+        # Synthesis did not complete; the pre-synthesis run (same calculations,
+        # without model-item links) is the only record and is labelled as such.
+        checks = dict(job['pre_synthesis_statistics'],
+                      record_stage='pre-synthesis (review did not complete; no model-item links)')
+    if checks is None:
+        return JSONResponse({'error': 'Statistical verification was not recorded for this review. No retrospective calculation was performed.'}, status_code=404)
+    return JSONResponse(checks, headers={'Content-Disposition': 'attachment; filename="statistical-verification.json"'})
+
+
+@app.get("/api/review/observation-audit/{job_id}")
+async def download_observation_audit(job_id: str):
+    """Derive an audit without updating timestamps, decisions or saved files."""
+    _restore_review(job_id)
+    job = review_jobs.get(job_id)
+    if not job or not job.get('report'):
+        return JSONResponse({'error': 'Report not ready'}, status_code=404)
+    audit = oa.observation_audit(job.get('source_verification') or {})
+    return JSONResponse(audit, headers={'Content-Disposition': 'attachment; filename="observation-audit.json"'})
+
+
 # ---------------------------------------------------------------------------
 # Evidence cards (prototype): read-only views of stored records. Reviewer
 # decisions stay in the browser and never alter the stored review.
@@ -2837,7 +3519,22 @@ def _evidence_card_set(job_id: str):
         # A saved review without its manuscript text: show the cards as saved.
         return job["evidence_cards_snapshot"]
     sources = job.get("verification_sources") or job.get("sources") or {"manuscript": job.get("text", "")}
-    return ec.build_cards(verification, sources)
+    # Computational cards exist only for reviews completed with them, so older
+    # reviews keep exactly their cards and card fingerprints.
+    return ec.build_cards(verification, sources,
+                          (job.get("source_verification") or {}).get("numerical_evidence") or [],
+                          (job.get("source_verification") or {}).get("computational_checks"))
+
+
+@app.get("/api/review/computational-checks/{job_id}")
+async def get_computational_checks(job_id: str):
+    """The stored deterministic computational check record of a review."""
+    _restore_review(job_id)
+    job = review_jobs.get(job_id)
+    result = ((job or {}).get("source_verification") or {}).get("computational_checks")
+    if not result:
+        return JSONResponse({"error": "No computational check record for this review"}, status_code=404)
+    return JSONResponse(content=result)
 
 
 @app.get("/api/review/evidence-cards/{job_id}")
@@ -2913,6 +3610,7 @@ def _review_links(job_id: str, cards=None):
     card_list = (cards or {}).get("cards") or []
     links["summary"]["with_warnings"] = sum(1 for c in card_list if c.get("warnings"))
     links["summary"]["unauthenticated_primary"] = sum(1 for c in card_list if c.get("quotation_notice"))
+    links["completeness"] = oa.completeness((job.get("source_verification") or {}).get("observation_accounting") or [])
     links["job_id"] = job_id
     return links
 
@@ -3387,7 +4085,7 @@ def _current_appendix(job_id: str, generated_at: str) -> str:
     # for a saved review without its text (the appendix then says so).
     sources = job.get("verification_sources") or job.get("sources") or \
         ({"manuscript": job["text"]} if job.get("text") else None)
-    return appendix_view.render(job["report"], links, cards, candidate_accounting, generated_at,
+    return oa.warning((job.get("source_verification") or {}).get("observation_accounting") or []) + ne.summary((job.get("source_verification") or {}).get("numerical_evidence") or []) + appendix_view.render(job["report"], links, cards, candidate_accounting, generated_at,
                                 intermediate=_intermediate_ai_text(job.get("trace")),
                                 sources=sources)
 
@@ -3413,7 +4111,7 @@ async def print_critical_appraisal(job_id: str):
     job = review_jobs.get(job_id)
     if not job or not job.get("report"):
         return HTMLResponse("<p>No saved appraisal is available for this review.</p>", status_code=404)
-    return HTMLResponse(print_view.render_appraisal(job["report"], _print_meta(job_id)),
+    return HTMLResponse(print_view.render_appraisal(_presentation_report(job), _print_meta(job_id)),
                         headers={"Cache-Control": "no-store"})
 
 

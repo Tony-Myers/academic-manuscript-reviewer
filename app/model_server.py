@@ -19,8 +19,10 @@ a model, a server, or a network.
 
 from __future__ import annotations
 
+import json
 import os
 import re
+import shlex
 import subprocess
 import threading
 import time
@@ -200,9 +202,13 @@ def summarise_failure(output: str, returncode: int) -> str:
 
 def perform_switch(switch: ModelSwitch, target: str, *, command: List[str],
                    cwd: str, reload: Callable[[str], str],
-                   timeout: float, run: Optional[Callable[..., Any]] = None) -> None:
+                   timeout: float, run: Optional[Callable[..., Any]] = None,
+                   require_identity: bool = False) -> None:
     """
     Run the service's switch-model command, then reconnect and verify.
+
+    With require_identity, a server that does not report which model it
+    loaded is a failure rather than an unconfirmed success.
 
     Success is reported only after the script has seen llama-server answer
     ready AND the app has reconnected AND the server's reported model, when it
@@ -234,6 +240,10 @@ def perform_switch(switch: ModelSwitch, target: str, *, command: List[str],
         return
 
     wanted = Path(target).name
+    if require_identity and not loaded:
+        switch.fail("The model server did not report which model it loaded, so the "
+                    "switch is not confirmed. Check the model status before starting a review.")
+        return
     if loaded and loaded != wanted:
         switch.fail(f"llama-server reports {loaded} loaded, not {wanted}.")
         return
@@ -306,55 +316,403 @@ def build_status(*, mode: str, url: Optional[str], probe: Optional[str],
 # ---------------------------------------------------------------------------
 # Discovery
 # ---------------------------------------------------------------------------
+#
+# Models are offered from three places, in this order:
+#   built-in aliases (server.MODEL_CHOICES)  handled in server.py
+#   LLAMA_MODEL_DIRS                         directories the user names
+#   the Hugging Face hub cache               models--*/snapshots/<revision>/
+#
+# Discovery reads directory entries, file sizes and the first four bytes of
+# each model file (the GGUF magic number). It never loads weights, never
+# follows directory links, never walks more than _MAX_DEPTH levels below a
+# configured directory, and never opens anything outside those directories
+# and the hub cache: the home directory is not scanned. Results are cached by
+# ModelCatalogue until a refresh is asked for, so the selector does not cause
+# a recursive scan on every page load.
 
-_SHARD = re.compile(r"-(\d{5})-of-\d{5}\.gguf$", re.IGNORECASE)
+_SHARD = re.compile(r"-(\d{5})-of-(\d{5})\.gguf$", re.IGNORECASE)
+_GGUF_MAGIC = b"GGUF"
+_MAX_DEPTH = 4          # levels below each LLAMA_MODEL_DIRS entry
+_SNAPSHOT_DEPTH = 3     # levels below each hub snapshot
+SOURCE_DIRS = "LLAMA_MODEL_DIRS"
+SOURCE_HF = "Hugging Face cache"
+
+VISION_UNVERIFIED = "unverified"   # a projector sits beside the model
+VISION_UNAVAILABLE = "unavailable" # no projector: llama.cpp cannot take images
+VISION_AVAILABLE = "available"     # only ever set from the server's own report
 
 
-def discover_gguf_models(spec: Optional[str], limit: int = 200) -> List[Path]:
+def is_projector(name: str) -> bool:
+    """Multimodal projector files are loaded with a model, never as one."""
+    return "mmproj" in name.lower()
+
+
+def shard_numbers(name: str) -> Optional[tuple]:
+    """(part, total) for a split GGUF name such as x-00001-of-00003.gguf."""
+    match = _SHARD.search(name)
+    return (int(match.group(1)), int(match.group(2))) if match else None
+
+
+def shard_paths(first: Path) -> List[Path]:
+    """Every part of a split model, given any part; [first] when not split."""
+    first = Path(first)
+    match = _SHARD.search(first.name)
+    if not match:
+        return [first]
+    stem, total = first.name[:match.start()], int(match.group(2))
+    of = first.name[match.start():match.end()][6:10]          # keeps "-of-" case
+    return [first.with_name(f"{stem}-{part:05d}{of}{total:05d}.gguf")
+            for part in range(1, total + 1)]
+
+
+def display_stem(name: str) -> str:
+    """File name without the shard suffix and extension."""
+    match = _SHARD.search(name)
+    if match:
+        return name[:match.start()]
+    return name[:-5] if name.lower().endswith(".gguf") else name
+
+
+def gguf_problem(path: Any) -> str:
     """
-    GGUF files under the directories in spec (os.pathsep-separated), so a new
-    model can be offered in the browser without editing code. Vision
-    projectors and every shard but the first of a split model are left out:
-    llama-server is given the first shard and finds the rest.
+    Why a GGUF model cannot be offered, or "" when it can. A missing part of a
+    split model, a link whose target is missing (an interrupted download), an
+    empty file, an unreadable file and a file without the GGUF header are each
+    named. At most four bytes of the first part are read.
     """
+    path = Path(path)
+    parts = shard_paths(path)
+    missing = [part for part in parts if not part.is_file()]
+    if missing:
+        if len(parts) > 1:
+            return f"incomplete: {len(missing)} of {len(parts)} parts missing"
+        if path.is_symlink():
+            return "incomplete download: the cached file is missing"
+        return "file not found"
+    for part in parts:
+        try:
+            size = part.stat().st_size
+        except OSError as exc:
+            return f"not accessible ({type(exc).__name__})"
+        if size < len(_GGUF_MAGIC):
+            label = "" if len(parts) == 1 else f" ({part.name})"
+            return f"incomplete: empty or truncated file{label}"
+    try:
+        with open(path, "rb") as handle:
+            head = handle.read(len(_GGUF_MAGIC))
+    except OSError as exc:
+        return f"not readable ({type(exc).__name__})"
+    if head != _GGUF_MAGIC:
+        return "not a GGUF file (header missing)"
+    return ""
+
+
+def _snapshot_root(path: Path) -> Optional[Path]:
+    """The hub snapshot folder holding path, when it is in one."""
+    for parent in path.parents:
+        if parent.parent.name == "snapshots" and parent.parent.parent.name.startswith("models--"):
+            return parent
+    return None
+
+
+def find_projector(model: Any) -> Dict[str, Any]:
+    """
+    The projector to load with a model: a readable *mmproj*.gguf in the
+    model's own folder, or -- only inside a Hugging Face snapshot, where every
+    file belongs to the same repository -- in a folder above it up to the
+    snapshot root (split models are often kept in a subfolder). Nothing is
+    assumed from the model's name, and a projector is never evidence that the
+    model accepts images; the server confirms that after loading.
+    """
+    model = Path(model)
+    folders = [model.parent]
+    root = _snapshot_root(model)
+    if root is not None and model.parent != root:
+        for parent in model.parent.parents:
+            folders.append(parent)
+            if parent == root:
+                break
+    for folder in folders:
+        try:
+            names = sorted(entry.name for entry in folder.iterdir()
+                           if entry.name.lower().endswith(".gguf") and is_projector(entry.name))
+        except OSError:
+            continue
+        usable = [name for name in names if not gguf_problem(folder / name)]
+        if usable:
+            return {"path": str(folder / usable[0]), "candidates": len(usable),
+                    "adjacent": folder == model.parent}
+    return {"path": None, "candidates": 0, "adjacent": False}
+
+
+def model_file_details(path: Any) -> Dict[str, Any]:
+    """Parts, size and projector of a GGUF model, from directory entries only."""
+    path = Path(path)
+    parts = shard_paths(path)
+    size = 0
+    for part in parts:
+        try:
+            size += part.stat().st_size
+        except OSError:
+            pass
+    projector = find_projector(path)
+    proj = projector["path"]
+    if proj:
+        detail = (f"Vision projector found: {Path(proj).name}. Whether this model accepts "
+                  "images is confirmed by llama-server after it loads.")
+        if projector["candidates"] > 1:
+            detail += f" {projector['candidates']} projectors were found; the first by name is used."
+    else:
+        detail = "No vision projector beside this model; it will be loaded for text only."
+    return {"parts": len(parts), "size_bytes": size, "projector": proj,
+            "projector_name": Path(proj).name if proj else "",
+            "vision": VISION_UNVERIFIED if proj else VISION_UNAVAILABLE,
+            "vision_detail": detail, "projector_candidates": projector["candidates"],
+            "discovery_state": "files complete", "compatibility": "unconfirmed"}
+
+
+def _walk_gguf(folder: Path, max_depth: int) -> List[Path]:
+    """GGUF names below folder, depth-limited, hidden folders and links skipped."""
     found: List[Path] = []
-    seen = set()
+    base = len(folder.parts)
+
+    def ignore(_exc):        # an unreadable folder is skipped, not fatal
+        return None
+
+    for dirpath, dirnames, filenames in os.walk(folder, onerror=ignore, followlinks=False):
+        depth = len(Path(dirpath).parts) - base
+        dirnames[:] = (sorted(d for d in dirnames if not d.startswith("."))
+                       if depth < max_depth else [])
+        for name in sorted(filenames):
+            if name.lower().endswith(".gguf"):
+                found.append(Path(dirpath) / name)
+    return found
+
+
+def _mtime(path: Path) -> float:
+    try:
+        return path.stat().st_mtime
+    except OSError:
+        return 0.0
+
+
+def _hub_files(hub: Path) -> List[tuple]:
+    """(path, repo id) for GGUF files in the hub cache, one per file name in a
+    repository: the revision refs/main names first, then the newest."""
+    try:
+        repos = sorted(p for p in hub.iterdir() if p.name.startswith("models--") and p.is_dir())
+    except OSError:
+        return []
+    out: List[tuple] = []
+    for repo_dir in repos:
+        try:
+            revisions = [p for p in (repo_dir / "snapshots").iterdir() if p.is_dir()]
+        except OSError:
+            continue
+        try:
+            main = (repo_dir / "refs" / "main").read_text(encoding="utf-8").strip()
+        except (OSError, UnicodeDecodeError):
+            main = ""
+        chosen: Dict[str, Path] = {}
+        for revision in sorted(revisions, key=lambda p: (p.name == main, _mtime(p)), reverse=True):
+            for path in _walk_gguf(revision, _SNAPSHOT_DEPTH):
+                chosen.setdefault(path.relative_to(revision).as_posix(), path)
+        repo = repo_dir.name[len("models--"):].replace("--", "/")
+        out.extend((path, repo) for _, path in sorted(chosen.items()))
+    return out
+
+
+def file_identity(path: Any) -> str:
+    """One key per file however it is reached (hub links, two configured
+    directories naming the same folder, a path with ~)."""
+    try:
+        return os.path.realpath(os.path.expanduser(str(path)))
+    except (OSError, ValueError):
+        return str(path)
+
+
+def _label_models(models: List[Dict[str, Any]]) -> None:
+    for item in models:
+        label = display_stem(Path(item["model"]).name)
+        if item["parts"] > 1:
+            label += f" ({item['parts']} parts)"
+        item["label"] = label
+    counts: Dict[str, int] = {}
+    for item in models:
+        counts[item["label"]] = counts.get(item["label"], 0) + 1
+    for item in models:
+        if counts[item["label"]] > 1:
+            where = item.get("repo") or Path(item["model"]).parent.name
+            item["label"] = f"{item['label']} [{where}]"
+
+
+def appraisal_model_problem(path):
+    """Conservative filename exclusions; a complete GGUF is not proof of chat suitability."""
+    name = Path(path).name.lower()
+    if re.search(r'(?:^|[-_])(?:bge|e5|gte|embedding|embed|nomic-embed|jina-embeddings)(?:[-_.]|$)', name):
+        return 'embedding-only model; unsuitable for manuscript appraisal'
+    return ''
+
+
+def configured_model_directories(root, spec=None):
+    """Share launcher folders with the browser; never scan unrelated stores."""
+    root = Path(root)
+    directories = [str(root.parent / 'models')]
+    directories.extend((spec or '').split(os.pathsep))
+    try:
+        saved = json.loads((root / 'run/reviewer-control.json').read_text())
+        directories.extend(saved.get('model_directories', []))
+    except (OSError, ValueError):
+        pass
+    return os.pathsep.join(dict.fromkeys(str(d) for d in directories if d))
+
+
+def scan_models(spec: Optional[str], hub: Optional[Path] = None,
+                limit: int = 200) -> Dict[str, Any]:
+    """
+    Every GGUF model under the directories in spec (os.pathsep-separated) and
+    the hub cache. A split model is one entry (its first part, which is what
+    llama-server is given); projectors are never entries; a file reached two
+    ways is listed once. Models that cannot be used are returned separately
+    with the reason, so an interrupted download is explained, not hidden.
+    """
+    candidates: List[tuple] = []
+    excluded: List[Dict[str, Any]] = []
+    searched: List[str] = []
     for entry in (spec or "").split(os.pathsep):
         if not entry.strip():
             continue
         folder = Path(entry.strip()).expanduser()
         if not folder.is_dir():
+            excluded.append({"path": str(folder), "label": folder.name or str(folder),
+                             "reason": "configured directory not found", "source": SOURCE_DIRS})
             continue
-        try:
-            candidates: Iterable[Path] = sorted(folder.rglob("*.gguf"))
-        except OSError:
+        searched.append(str(folder))
+        candidates.extend((path, SOURCE_DIRS, "") for path in _walk_gguf(folder, _MAX_DEPTH))
+    if hub is not None:
+        hub = Path(hub).expanduser()
+        if hub.is_dir():
+            searched.append(str(hub))
+            candidates.extend((path, SOURCE_HF, repo) for path, repo in _hub_files(hub))
+
+    models: List[Dict[str, Any]] = []
+    seen = set()
+    for path, source, repo in candidates:
+        name = path.name
+        if is_projector(name):
             continue
-        for path in candidates:
-            name = path.name.lower()
-            if "mmproj" in name:
-                continue
-            shard = _SHARD.search(name)
-            if shard and shard.group(1) != "00001":
-                continue
-            key = str(path)
-            if key in seen or not path.is_file():
-                continue
-            seen.add(key)
-            found.append(path)
-            if len(found) >= limit:
-                return found
-    return found
+        shard = shard_numbers(name)
+        if shard and shard[0] != 1:
+            first = shard_paths(path)[0]
+            key = file_identity(first)
+            if not first.exists() and key not in seen:
+                seen.add(key)
+                excluded.append({"path": str(first), "label": display_stem(name),
+                                 "reason": "incomplete: first part missing", "source": source})
+            continue
+        key = file_identity(path)
+        if key in seen:
+            continue
+        seen.add(key)
+        problem = gguf_problem(path) or appraisal_model_problem(path)
+        if problem:
+            excluded.append({"path": str(path), "label": display_stem(name),
+                             "reason": problem, "source": source})
+            continue
+        if len(models) >= limit:
+            break
+        item = {"id": str(path), "model": str(path), "aliases": [], "source": source,
+                "repo": repo}
+        item.update(model_file_details(path))
+        models.append(item)
+    _label_models(models)
+    return {"models": models, "excluded": excluded, "searched": searched}
 
 
-def discovered_model_choices(spec: Optional[str]) -> List[Dict[str, Any]]:
-    """Dropdown entries for discovered models; labels are file names."""
-    paths = discover_gguf_models(spec)
-    names = [p.name for p in paths]
-    choices = []
-    for path in paths:
-        label = path.name
-        if names.count(path.name) > 1:
-            label = f"{path.name} ({path.parent.name})"
-        choices.append({"id": str(path), "label": label, "model": str(path),
-                        "aliases": [], "source": "LLAMA_MODEL_DIRS"})
-    return choices
+def discover_gguf_models(spec: Optional[str], limit: int = 200,
+                         hub: Optional[Path] = None) -> List[Path]:
+    """Paths of the usable GGUF models scan_models finds (first parts only)."""
+    return [Path(item["model"]) for item in scan_models(spec, hub, limit)["models"]]
+
+
+def discovered_model_choices(spec: Optional[str], hub: Optional[Path] = None) -> List[Dict[str, Any]]:
+    """Dropdown entries for discovered models (uncached; see ModelCatalogue)."""
+    return scan_models(spec, hub)["models"]
+
+
+class ModelCatalogue:
+    """
+    Cached discovery. The scan runs on first use, when the searched locations
+    change, and when refresh is asked for (the browser's Refresh button);
+    never on a timer. Concurrent callers share one scan.
+    """
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._key: Optional[tuple] = None
+        self._result: Optional[Dict[str, Any]] = None
+
+    def scan(self, spec: Optional[str], hub: Optional[Path], refresh: bool = False) -> Dict[str, Any]:
+        key = (spec or "", str(hub) if hub is not None else "")
+        with self._lock:
+            if refresh or self._result is None or self._key != key:
+                result = scan_models(spec, hub)
+                result["scanned_at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
+                self._result, self._key = result, key
+            return {"models": [dict(m) for m in self._result["models"]],
+                    "excluded": [dict(e) for e in self._result["excluded"]],
+                    "searched": list(self._result["searched"]),
+                    "scanned_at": self._result["scanned_at"]}
+
+    def invalidate(self) -> None:
+        with self._lock:
+            self._result = None
+
+
+# ---------------------------------------------------------------------------
+# Remembered selection
+# ---------------------------------------------------------------------------
+# The model last loaded from the browser is remembered so the selector can
+# mark it after a restart. It is never loaded because it is remembered: the
+# launcher decides what loads at startup. Only the model path and a time are
+# stored.
+
+def remember_model(record: Optional[Path], model_id: str) -> bool:
+    if record is None or not model_id:
+        return False
+    try:
+        record.parent.mkdir(parents=True, exist_ok=True)
+        tmp = record.with_name(record.name + ".tmp")
+        tmp.write_text(json.dumps({"model": model_id,
+                                   "saved_at": time.strftime("%Y-%m-%dT%H:%M:%S")}),
+                       encoding="utf-8")
+        os.replace(tmp, record)
+        return True
+    except OSError:
+        return False
+
+
+def remembered_model(record: Optional[Path]) -> str:
+    if record is None:
+        return ""
+    try:
+        data = json.loads(record.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    value = data.get("model") if isinstance(data, dict) else None
+    return value if isinstance(value, str) else ""
+
+
+# ---------------------------------------------------------------------------
+# External servers
+# ---------------------------------------------------------------------------
+
+def external_switch_command(model_id: str, projector: Optional[str] = None) -> str:
+    """
+    The command a user can run themselves to serve model_id from an external
+    llama-server. The app never runs it and never stops an external server.
+    """
+    command = ["./start_llama_server.sh", "--model", model_id]
+    if projector:
+        command += ["--mmproj", projector]
+    return " ".join(shlex.quote(part) for part in command)

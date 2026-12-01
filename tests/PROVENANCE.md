@@ -1,8 +1,6 @@
 # Test and fixture provenance
 
-All tests in this directory were authored for this release candidate. No prior
-application test files, manuscript excerpts, author responses or generated review
-records were imported.
+The original public suite uses independently authored synthetic fixtures. Revision 4 adds reviewed deterministic tests from the frozen local implementation; all transferred inputs are synthetic or mocked. No private manuscript excerpts, author responses or generated review records are distributed. The transfer inventory documents adaptations and excluded external saved-manuscript replay cases.
 
 | File | Input and expected-output origin | Classification |
 | --- | --- | --- |
@@ -43,3 +41,12 @@ Service-process tests pin `LLAMA_SERVER_BIN` to their temporary fake executable.
 The fake accepts only fixture-directory placeholder bytes, records its own
 execution and never parses or loads model weights. Tests reject attempts to
 substitute another executable before starting the service script.
+
+
+## Revision 4 additions and retained public safeguards
+
+`test_computational_checks.py`, `test_integrated_eligibility.py`, `test_rev4_navigation.py`, `test_rev4_usability.py`, `rev4_usability_contracts.cjs`, `test_integrated_appraisal.py` and `test_integrated_card_presentation.py` cover invented records, deterministic calculations, mocked token counting and temporary saved-review round trips. The localisation sentence in the new Node contract is an invented scanner example, replacing manuscript-derived wording. Four optional saved-manuscript tests and the private inspection-store replay are not transferred; an unnamed-posterior case is replaced by a wholly synthetic example. A private integrated-review replay is also excluded. Existing public synthetic saved-review/decision compatibility tests remain.
+
+`test_native_launcher.py`, `test_thinking_switch.py`, `test_model_management.py`, `test_model_discovery.py`, `test_launch_profiles.py` and `test_reviewer_control.py` use synthetic model filenames, placeholder headers, mocked controller/process replies and temporary directories. Native mock controller scripts perform no real service actions. Existing public fake-server executable pinning and installed-binary-refusal tests are retained. Existing named public tests are not removed; old fixture model names are made explicitly Qwen where those tests require Qwen-specific Thinking payloads. Public print tests expect the current epistemic heading and retain complete-content, escaping and no-write assertions.
+
+The public suite is deliberately smaller than the private development suite: external historical replay, private evaluation and experimental-pathway tests are not public fixtures. No accuracy or scientific-evaluation claim follows from the test count. Screenshots come from `examples/synthetic_demo.py`, not inference.

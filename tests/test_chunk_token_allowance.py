@@ -11,8 +11,8 @@ import review_pipeline as pipeline
 
 class ChunkTokenAllowance(unittest.TestCase):
     def run_chunk(self, thinking, finishes, ceiling=4000):
-        model=backend.LlamaServerModel('synthetic-model.gguf','http://unused.invalid')
-        tokenizer=backend.GGUFTokenizer('synthetic-model.gguf')
+        model=backend.LlamaServerModel('Qwen-synthetic-model.gguf','http://unused.invalid')
+        tokenizer=backend.GGUFTokenizer('Qwen-synthetic-model.gguf')
         payloads=[]
         def reply(path,payload):
             self.assertEqual(path,'/v1/chat/completions')

@@ -49,6 +49,10 @@ class Isolated(unittest.TestCase):
         self.stack.enter_context(patch.object(server,'review_jobs',{}))
         self.stack.enter_context(patch.object(server,'_persist_sessions',True))
         self.jid='ab12cd34ef56'
+        def close_leases():
+            for lease in server._review_model_leases.values(): lease.close()
+            server._review_model_leases.clear()
+        self.addCleanup(close_leases)
     def save(self,**overrides):
         return store.save_completed(self.jid,fx.job(**overrides),cards=fx.cards(),manuscript_sha256=None)
 
@@ -223,7 +227,7 @@ class ExecutionAndVision(Isolated):
     def transport(self, enabled):
         captured=[]
         def post(request,**kwargs):captured.append(json.loads(request.data));return fx.Reply()
-        model=backend.LlamaServerModel('fixture.gguf',base_url='http://fixture.invalid')
+        model=backend.LlamaServerModel('Qwen-fixture.gguf',base_url='http://fixture.invalid')
         with patch('urllib.request.urlopen',side_effect=post),patch.dict(os.environ,{'LLAMA_REASONING_EFFORT':'medium'}),backend.thinking(enabled):
             model.complete([{'role':'user','content':'Return the synthetic bench label.'}],40,backend.Sampler(),enabled)
         return captured[0]
@@ -259,7 +263,7 @@ class ExecutionAndVision(Isolated):
         self.assertTrue((self.root/'ledger'/'independent-fixture'/'LEDGER.json').exists())
 
     def test_image_request_contains_image_and_disables_thinking(self):
-        seen=[];model=backend.LlamaServerModel('fixture.gguf',base_url='http://fixture.invalid')
+        seen=[];model=backend.LlamaServerModel('Qwen-fixture.gguf',base_url='http://fixture.invalid')
         def post(path,payload):seen.append(payload);return json.loads(fx.Reply('Amber | 4.6').data)
         with patch.object(backend,'_LAST_LOADED_MODEL',model),patch.object(model,'_post_json',side_effect=post):
             result=backend.describe_image_result(b'fictional image transport bytes','Transcribe the synthetic bench label.')
@@ -267,7 +271,7 @@ class ExecutionAndVision(Isolated):
         self.assertEqual(seen[0]['chat_template_kwargs'],{'enable_thinking':False})
         self.assertEqual(seen[0]['messages'][0]['content'][1]['type'],'image_url')
     def test_failed_image_request_reports_failure_without_making_up_values(self):
-        model=backend.LlamaServerModel('fixture.gguf',base_url='http://fixture.invalid')
+        model=backend.LlamaServerModel('Qwen-fixture.gguf',base_url='http://fixture.invalid')
         with patch.object(backend,'_LAST_LOADED_MODEL',model),patch.object(model,'_post_json',side_effect=backend.BackendError('HTTP 503')):
             result=backend.describe_image_result(b'fictional','Read the fictional bench label.')
         self.assertEqual(result.outcome,'failed');self.assertFalse(result.text)

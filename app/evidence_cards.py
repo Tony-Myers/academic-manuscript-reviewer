@@ -478,10 +478,11 @@ def _dimensions(d: dict, passages: List[dict], scope: str) -> dict:
 
 
 def build_card(d: dict, sources: Dict[str, str], scope: str = "complete",
-               titles: Optional[Dict[str, str]] = None) -> dict:
+               titles: Optional[Dict[str, str]] = None, numerical_records=()) -> dict:
+    # Preserve the original public verifier provenance while rechecking location.
     model_quote_located = d.get("quote_located")
     d = dict(d)
-    d["quote_located"] = bool(sv._located(d.get("quote") or "", sources))
+    d["quote_located"] = bool(sv._located(d.get("quote") or "", sources)) if d.get("quote") else None
     original = d.get("original", "")
     kind = d.get("kind", "")
     verdict = d.get("verdict") or ""
@@ -496,6 +497,14 @@ def build_card(d: dict, sources: Dict[str, str], scope: str = "complete",
         "unverified": unverified,
     }
     dims = _dimensions(d, passages, scope)
+    import evidence_assessment as assessment
+    import quote_match as qm
+    conflicts = [difference for record in numerical_records if record.get('state') == 'unresolved_difference'
+                 for difference in record.get('differences') or []
+                 if assessment.conflict_applies(original, record, difference)
+                 and set(qm_t.text for qm_t in qm.tokens(original)).intersection(
+                     set(difference.get('text_tokens') or []) ^ set(difference.get('vision_tokens') or []))]
+    dims.update(assessment.dimensions(_item_quotes(original), sources, passages, conflicts))
     parts = _reason_parts(d.get("reason", ""))
     # Sentences are a reading aid only; no sentence is singled out, because
     # any choice made from the verifier's wording would repeat its emphasis.
@@ -537,7 +546,8 @@ def build_card(d: dict, sources: Dict[str, str], scope: str = "complete",
                          "been established.")
 
     if (d.get("reviewer_check") or "").strip():
-        check, check_source = d["reviewer_check"].strip(), "suggested by the verifier (unverified)"
+        check, check_source = d["reviewer_check"].strip(), ("suggested by the integrated appraisal (unverified)"
+            if d.get("assessment_origin") == "integrated" else "suggested by the verifier (unverified)")
     elif "reviewer_check" in d:
         check, check_source = None, "the verifier supplied no check"
     else:
@@ -552,7 +562,9 @@ def build_card(d: dict, sources: Dict[str, str], scope: str = "complete",
     return {
         "label": d.get("label"),
         "kind": kind,
-        "kind_name": sv.KIND_NAMES.get(kind, kind),
+        "kind_name": ("AI-assessed problem or inconsistency" if kind == "concern" else "Potential concern or information gap")
+                     if d.get("assessment_origin") == "integrated" else sv.KIND_NAMES.get(kind, kind),
+        **({"assessment_origin": "integrated"} if d.get("assessment_origin") == "integrated" else {}),
         "title": (titles or {}).get(d.get("label")) or _title(original),
         "original": original,
         "evidence": passages,
@@ -601,13 +613,20 @@ def _status_text(located, unverified, verdict) -> str:
     return "; ".join(bits).capitalize() + "."
 
 
-def build_cards(verification: dict, sources: Dict[str, str]) -> dict:
+def build_cards(verification: dict, sources: Dict[str, str], numerical_records=(),
+                computational=None) -> dict:
     """Cards for every item in a verification record (source_verification
-    VerificationResult.as_dict()), with the record's own context."""
+    VerificationResult.as_dict()), with the record's own context.
+
+    computational: the stored result of computational_checks.run_checks, if
+    the review has one. Its findings are appended as separate cards (labels
+    N1, N2, ...); reviews without it get exactly the cards they had before."""
     scope = verification.get("scope", "")
     dispositions = verification.get("dispositions", [])
+    if verification.get("status") == "appraisal_only":
+        dispositions = [dict(d, assessment_origin="integrated") for d in dispositions]
     titles = {d.get("label"): _title(d.get("original", "")) for d in dispositions}
-    cards = [build_card(d, sources, scope, titles) for d in dispositions]
+    cards = [build_card(d, sources, scope, titles, numerical_records) for d in dispositions]
     by_label = {c["label"]: c for c in cards}
     for c in cards:
         for w in c["warnings"]:
@@ -621,7 +640,8 @@ def build_cards(verification: dict, sources: Dict[str, str]) -> dict:
         "scope": scope,
         "unexamined_figures": verification.get("unexamined_figures", []),
         "automated_flags": verification.get("automated_flags", []),
-        "cards": cards,
+        "cards": cards + computational_cards(computational, sources),
+        **({"computational_checks": computational_summary(computational)} if computational else {}),
     }
 
 
@@ -653,6 +673,11 @@ border-radius:var(--radius);padding:10px 14px;font-size:.82rem;margin-bottom:14p
 .summary strong{display:block;font-size:1.05rem;color:var(--text)}
 .filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 12px;font-size:.78rem;color:var(--text-muted)}
 .obs{white-space:pre-wrap;font-size:.84rem;margin-top:3px;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.obs.q{-webkit-line-clamp:4;font-weight:500}
+.why-sum{font-size:.82rem;margin-top:4px;color:var(--text);display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden}
+.why-sum .lead{font-weight:600}.card[open] .why-sum{display:none}
+.orig.why{border-left:3px solid var(--accent)}.appnotes{font-size:.8rem;color:var(--text-muted);margin:2px 0 6px}
+.limited{background:var(--warn-bg);border:1px solid var(--warn);border-left:4px solid var(--warn);border-radius:var(--radius);padding:10px 14px;font-size:.82rem;margin-bottom:14px}
 .jumps{font-size:.74rem;margin-top:4px}.jumps a{color:var(--accent)}
 .viewnav{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--border);padding:8px 24px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .viewnav a,.viewnav span.cur{font-size:.8rem;padding:5px 12px;border:1px solid var(--border);border-radius:6px;text-decoration:none;color:var(--text)}
@@ -843,7 +868,8 @@ function applyFilter() {
   LABELS.forEach(l => {
     const card = document.getElementById('card-' + l);
     if (!card) return;
-    const show = FILTER === 'all' || (FILTER === 'warnings' ? card.dataset.warn === '1' : stateOf(l) === FILTER);
+    const show = FILTER === 'all' || (FILTER === 'warnings' ? card.dataset.warn === '1'
+      : FILTER === 'computed' ? card.dataset.computed === '1' : stateOf(l) === FILTER);
     card.style.display = show ? '' : 'none';
     if (show) shown += 1;
   });
@@ -1010,7 +1036,97 @@ def _reviewer_context_html(card: dict) -> str:
     return "".join(h)
 
 
+def _evidence_html(card: dict, nav: Optional[dict], integrated: bool,
+                   location_note: Optional[str] = None) -> List[str]:
+    """Located passages with their highlighting controls, warnings and
+    unlocated quotations. location_note replaces the integrated wording."""
+    h: List[str] = []
+    g = card["evidence_groups"]
+    message = presentation.authentication_message(card)
+    if message:
+        h.append(f'<div class="authbox"><strong>Evidence not confirmed</strong><p>{_e(message)}</p></div>')
+    if g["supporting"] or g["qualifying"] or g["other"]:
+        if integrated and location_note:
+            h.append(f'<p class="meta">{_e(location_note)}</p>')
+        else:
+            h.append('<p class="meta">These passages were located in the extracted manuscript text. '
+                     'Location confirms the wording only; it does not confirm the AI account or methodological '
+                     'interpretation.</p>' if integrated else
+                     '<p class="meta">Passages located in the manuscript are shown below. '
+                     'Evidence roles reflect the AI’s interpretation.</p>')
+    elif not message:
+        h.append('<p>No manuscript passage was located for this finding.</p>')
+    if message or not (g["supporting"] or g["qualifying"] or g["other"]):
+        h.append('<p class="meta">An unsuccessful match does not show that the information is absent.</p>')
+    for key, heading in (
+            ("supporting", "Evidence cited for this finding"),
+            ("qualifying", "Evidence that may challenge this finding"),
+            ("other", "Other relevant evidence")):
+        if g[key]:
+            h.append(f'<h4>{"Located passages" if integrated and key == "other" else heading}</h4>')
+            h.append("".join(_passage_html(p, nav) for p in g[key]))
+    if not (g["supporting"] or g["qualifying"] or g["other"]):
+        h.append('<p class="na">No additional evidence was identified.</p>')
+    if g["unverified"]:
+        h.append('<h4>Quotations not located in the manuscript</h4>')
+        for p in g["unverified"]:
+            h.append(f'<blockquote class="unv">{_e(p["text"])}</blockquote>')
+    return h
+
+
+def _integrated_sections_html(card: dict, nav: Optional[dict], fields: dict, lab: str) -> List[str]:
+    """Integrated cards: the stored fields in reading order, values verbatim."""
+    md = presentation.markdown_html
+    marker = "Concern" if fields["marker"] == "Concern" else "Check"
+    h = ['<h3>1. Reviewer consideration</h3>',
+         f'<p class="meta">{_e(presentation.INTEGRATED_INTERPRETATION_NOTE)}</p>',
+         f'<div class="orig"><p><strong>{marker}:</strong> {_e(fields["question"])}</p>'
+         f'<p><strong>AI classification:</strong> {_e(fields["classification_display"])}</p></div>',
+         '<h3 class="why-h">2. Why it matters — AI interpretation</h3>',
+         f'<div class="orig why">{md(fields["why"])}</div>',
+         '<h3>3. What remains uncertain — AI assessment</h3>',
+         f'<div class="orig">{md(fields["uncertainty"])}</div>']
+    notes = presentation.context_items(card)
+    if notes:
+        h.append('<p class="meta">Application notes (not part of the AI assessment):</p><ul class="appnotes">'
+                 + "".join(f'<li>{md(t)}</li>' for t in notes) + '</ul>')
+    if (card.get("dimensions", {}).get("evidence_completeness") or {}).get("state") == "not_established":
+        h.append('<p class="meta">The evidence shown may be incomplete.</p>')
+    h.append(f'<h3 id="evidence-{lab}">4. Located manuscript evidence</h3>')
+    h.append(f'<div class="orig account"><p><strong>AI account of manuscript information:</strong> '
+             f'{_e(fields["account"])}</p></div>')
+    if fields["evidence_warnings"]:
+        h.append('<div class="authbox"><strong>Evidence warning from the AI record</strong>'
+                 + "".join(f'<p>{_e(w)}</p>' for w in fields["evidence_warnings"]) + '</div>')
+    h.extend(_evidence_html(card, nav, True, presentation.INTEGRATED_EVIDENCE_PROVENANCE))
+    h.append(f'<h3 id="check-{lab}">5. What the reviewer should check</h3>')
+    h.append(f'<p class="meta">{_e(presentation.CHECK_QUALIFICATION)}</p>')
+    h.append(_reviewer_checks_html(card["reviewer_check"]) if card["reviewer_check"] else
+             '<p class="na">No suggested check is available in this review record.</p>')
+    return h
+
+
+def _legacy_sections_html(card: dict, nav: Optional[dict], integrated: bool, lab: str) -> List[str]:
+    """Sections 2-4 as before, for current-pipeline cards and unparsable items."""
+    h: List[str] = []
+
+    evidence_heading = "Located manuscript evidence" if integrated else "Evidence from the manuscript"
+    h.append(f'<h3 id="evidence-{lab}">2. {evidence_heading}</h3>')
+    h.extend(_evidence_html(card, nav, integrated))
+    h.append(f'<h3 id="check-{lab}">3. What needs checking?</h3>')
+    h.append(f'<p class="meta">{_e(presentation.CHECK_QUALIFICATION)}</p>')
+    if card["reviewer_check"]:
+        h.append(_reviewer_checks_html(card["reviewer_check"]))
+    else:
+        h.append('<p class="na">No suggested check is available in this review record.</p>')
+    h.append('<h3>4. What remains uncertain?</h3>')
+    h.append(_reviewer_context_html(card))
+    return h
+
+
 def render_card(card: dict, nav: Optional[dict] = None) -> str:
+    if card.get("kind") == COMPUTATION_KIND:
+        return render_computation_card(card, nav)
     lab = _e(card["label"])
     dims = card["dimensions"]
     chips = ""
@@ -1030,10 +1146,17 @@ def render_card(card: dict, nav: Optional[dict] = None) -> str:
     jumps = (f'<div class="jumps"><a href="#check-{lab}" onclick="return jumpTo(event,\'{lab}\',\'check\')">'
              f'What needs checking?</a> · <a href="#evidence-{lab}" onclick="return jumpTo(event,\'{lab}\',\'evidence\')">'
              'Manuscript evidence</a></div>')
+    fields = presentation.integrated_fields(card)
+    summary_obs = ""
+    if fields:
+        summary_obs = (f'<div class="obs q" title="AI-generated reviewer question">{_e(fields["question"])}</div>'
+                       f'<div class="why-sum" title="AI interpretation; wording unchanged"><span class="lead">'
+                       f'Why it matters (AI interpretation):</span> {_e(fields["why"])}</div>')
     h = [f'<details class="card" id="card-{lab}" data-label="{lab}" data-warn="{warn}"><summary>',
          f'<span class="lbl">{lab}</span><div class="sumtext"><div class="kind">{_e(card["kind_name"])}</div>',
-         f'<div class="obs" title="Original AI-generated review item">{presentation.markdown_html(card["original"])}</div>'
-         f'<div class="chips">{chips}</div>{jumps}</div>',
+         (summary_obs if fields else
+          f'<div class="obs" title="Original AI-generated review item">{presentation.markdown_html(presentation.finding_text(card))}</div>')
+         + f'<div class="chips">{chips}</div>{jumps}</div>',
          f'<span class="dec" id="dec-{lab}">Unreviewed</span></summary><div class="body">']
     if presentation.material_warnings(card):
         h.append(f'<div class="warnbox"><strong>{_e(WARNING_TEXT)}</strong><ul>'
@@ -1045,43 +1168,20 @@ def render_card(card: dict, nav: Optional[dict] = None) -> str:
                  + ", ".join(f'{_e(x)}{_ref_link(x, short=True)}' for x in card["duplicate_references_from"])
                  + ", whose verdict is not 'duplicate'. Nothing was merged.</div>")
     h.append(_cross_links_html(card, nav))
-    h.append('<h3>1. Original finding</h3><p class="meta">AI-generated; wording unchanged.</p>')
-    h.append(f'<div class="orig">{presentation.markdown_html(card["original"])}</div>')
-
-    h.append(f'<h3 id="evidence-{lab}">2. Evidence from the manuscript</h3>')
-    g = card["evidence_groups"]
-    message = presentation.authentication_message(card)
-    if message:
-        h.append(f'<div class="authbox"><strong>Evidence not confirmed</strong><p>{_e(message)}</p></div>')
-    if g["supporting"] or g["qualifying"] or g["other"]:
-        h.append('<p class="meta">Passages located in the manuscript are shown below. '
-                 'Evidence roles reflect the AI’s interpretation.</p>')
-    elif not message:
-        h.append('<p>No manuscript passage was located for this finding.</p>')
-    if message or not (g["supporting"] or g["qualifying"] or g["other"]):
-        h.append('<p class="meta">An unsuccessful match does not show that the information is absent.</p>')
-    for key, heading in (
-            ("supporting", "Evidence cited for this finding"),
-            ("qualifying", "Evidence that may challenge this finding"),
-            ("other", "Other relevant evidence")):
-        if g[key]:
-            h.append(f'<h4>{heading}</h4>')
-            h.append("".join(_passage_html(p, nav) for p in g[key]))
-    if not (g["supporting"] or g["qualifying"] or g["other"]):
-        h.append('<p class="na">No additional evidence was identified.</p>')
-    if g["unverified"]:
-        h.append('<h4>Quotations not located in the manuscript</h4>')
-        for p in g["unverified"]:
-            h.append(f'<blockquote class="unv">{_e(p["text"])}</blockquote>')
-    h.append(f'<h3 id="check-{lab}">3. What needs checking?</h3>')
-    h.append(f'<p class="meta">{_e(presentation.CHECK_QUALIFICATION)}</p>')
-    if card["reviewer_check"]:
-        h.append(_reviewer_checks_html(card["reviewer_check"]))
+    integrated = card.get("assessment_origin") == "integrated"
+    if fields:
+        h.extend(_integrated_sections_html(card, nav, fields, lab))
+    elif integrated:
+        h.append('<h3>1. AI interpretation</h3><p class="meta">The account of manuscript information, '
+                 'classification and implications below are AI-generated. An established inconsistency '
+                 'requires evidence of incompatible statements about the same matter; locating a quotation '
+                 'alone does not establish this. Display labels are clarified; saved AI wording is unchanged.</p>')
     else:
-        h.append('<p class="na">No suggested check is available in this review record.</p>')
-    h.append('<h3>4. What remains uncertain?</h3>')
-    h.append(_reviewer_context_html(card))
-    h.append('<h3>5. Your decision</h3><div class="decide">')
+        h.append('<h3>1. Original finding</h3><p class="meta">AI-generated; wording unchanged.</p>')
+    if not fields:
+        h.append(f'<div class="orig">{presentation.markdown_html(presentation.finding_text(card))}</div>')
+        h.extend(_legacy_sections_html(card, nav, integrated, lab))
+    h.append(f'<h3>{"6" if fields else "5"}. Your decision</h3><div class="decide">')
     for choice, name in (("retain", "Retain"), ("revise", "Revise"), ("dismiss", "Dismiss")):
         h.append(f'<button class="btn" data-choice-for="{lab}" data-choice="{choice}" '
                  f'onclick="choose(\'{lab}\',\'{choice}\')">{name}</button>')
@@ -1090,12 +1190,21 @@ def render_card(card: dict, nav: Optional[dict] = None) -> str:
              f'<textarea id="note-{lab}" rows="2" style="display:none;margin-top:6px" '
              f'placeholder="How should this item be revised? (your wording; the review is not changed)"></textarea>'
              f'<div class="print-note" id="pnote-{lab}"></div>')
-    h.append('<details class="prov"><summary>6. Detailed verification record</summary>')
+    if fields:
+        h.append('<details class="prov airecord"><summary>7. Detailed AI record</summary>'
+                 '<p class="meta">The complete AI-generated item. Display labels are clarified; '
+                 'the saved wording and classification are unchanged.</p>'
+                 f'<div class="orig">{presentation.markdown_html(presentation.finding_text(card))}</div></details>')
+    h.append(f'<details class="prov"><summary>{"8" if fields else "6"}. Detailed verification record</summary>')
     h.append('<h4>Evidence checks and limitations</h4>')
     h.append(f'<p>{_e(card["verification_status"])}</p><table class="dims">')
     for key, name in (("evidence", "Evidence"), ("factual_premise", "Factual premise"),
                       ("methodological_conclusion", "Methodological conclusion"),
-                      ("evidence_completeness", "Evidence completeness")):
+                      ("evidence_completeness", "Evidence completeness"),
+                      ("source_authentication", "Source authentication"),
+                      ("evidence_relationship", "Evidence relationship"),
+                      ("methodological_assessment", "Methodological assessment")):
+        if key not in dims: continue  # historical snapshots may lack additive dimensions
         h.append(f'<tr><td>{name}</td><td><strong>{_e(dims[key]["label"])}</strong><br>'
                  f'<span class="meta">{_e(dims[key]["basis"])}</span></td></tr>')
     h.append('</table><p class="meta">Descriptive states, not probabilities. None of them states that '
@@ -1112,15 +1221,23 @@ def _summary_html(cards: List[dict]) -> str:
     kinds = {}
     for c in cards:
         kinds[c["kind_name"]] = kinds.get(c["kind_name"], 0) + 1
-    composition = ", ".join(f"{n} {_e(k.lower())}{'s' if n != 1 else ''}" for k, n in kinds.items()) or "none"
+    def plural(k, n):
+        # Computational kinds carry a parenthesis; pluralise the noun before it.
+        head, sep, tail = k.partition(" (")
+        return f"{n} {_e(head.lower())}{'s' if n != 1 else ''}{_e(sep + tail) if sep else ''}"
+    composition = ", ".join(plural(k, n) for k, n in kinds.items()) or "none"
     flagged = sum(1 for c in cards if c.get("warnings"))
+    computed = [c for c in cards if c.get("kind") == COMPUTATION_KIND]
+    documentary = sum(1 for c in computed if (c.get("computation") or {}).get("evidence_class") == "documentary observation")
     notices = sum(1 for c in cards if c.get("quotation_notice"))
     merged = sum(1 for c in cards if c["provenance"]["application_action"] == "merged_into")
     contested = sum(1 for c in cards if presentation.disputed(c))
     cells = [
         f'<div><strong>{len(cards)}</strong>review items ({composition})</div>',
         f'<div><strong>{contested}</strong>disputed by the AI verifier</div>',
-        f'<div><strong>{flagged}</strong>with a potential-inconsistency warning</div>',
+        f'<div><strong>{flagged}</strong>AI-record warnings (the AI verifier\'s own record is inconsistent; not a numerical check)</div>',
+        f'<div><strong>{len(computed) - documentary}</strong>computational discrepancies (application recalculation; no model)</div>',
+        f'<div><strong>{documentary}</strong>documentary discrepancies (printed values conflict; no model)</div>',
         f'<div><strong>{notices}</strong>with an unauthenticated primary quotation</div>',
         f'<div><strong>{merged}</strong>merged as duplicates</div>',
         '<div><strong id="count-unreviewed">0</strong>unreviewed</div>',
@@ -1131,9 +1248,21 @@ def _summary_html(cards: List[dict]) -> str:
     filters = "".join(
         f'<button class="btn" data-filter="{key}" onclick="setFilter(\'{key}\')">{name}</button>'
         for key, name in (("all", "All"), ("unreviewed", "Unreviewed"), ("retain", "Retained"),
-                          ("revise", "Revised"), ("dismiss", "Dismissed"), ("warnings", "With warnings")))
+                          ("revise", "Revised"), ("dismiss", "Dismissed"), ("warnings", "With AI-record warnings"),
+                          ("computed", "Documentary and computational")))
     return (f'<div class="summary" aria-label="Summary">{"".join(cells)}</div>'
             f'<div class="filters"><span>Show:</span>{filters}<span id="shown"></span></div>')
+
+
+INTRO_TEXT_AI_ONLY = ("Each card shows the original AI-generated finding, manuscript evidence, suggested checks and "
+                      "questions that need your judgement. Your decisions are recorded here only; the review itself "
+                      "is not changed.")
+INTRO_TEXT = ("This page holds three kinds of card. AI-generated findings (labelled C, S or P) are the model's "
+              "appraisal, shown with the manuscript passages the application located. Documentary checks compare "
+              "printed values with each other, and computational checks recalculate printed values; both (labelled "
+              "N) are made by the application without a model, under the assumptions each card states, and a "
+              "discrepancy is not evidence of an author error. Every card links to its manuscript evidence where "
+              "the passage can be located. Your decisions are recorded here only; the review itself is not changed.")
 
 
 def render_html(card_set: dict, title: str, doc_id: str, sync: Optional[dict] = None,
@@ -1145,7 +1274,11 @@ def render_html(card_set: dict, title: str, doc_id: str, sync: Optional[dict] = 
     labels = [c["label"] for c in cards]
     status = card_set.get("verification_status", "unknown")
     notes = []
-    if status != "completed":
+    if status == "appraisal_only":
+        notes.append("Integrated AI appraisal: quotations are checked against the manuscript; "
+                     "methodological interpretations have not been independently verified. Your decisions are recorded separately.")
+        notes.append(_e(presentation.INTEGRATED_SAFEGUARDS))
+    elif status != "completed":
         notes.append(f"Source verification status: {_e(status)} {_e(card_set.get('verification_error', ''))}. "
                      "Model verdicts may be missing.")
     if card_set.get("scope") == "excerpts":
@@ -1155,6 +1288,8 @@ def render_html(card_set: dict, title: str, doc_id: str, sync: Optional[dict] = 
     if card_set.get("automated_flags"):
         notes.append("Automated checks on the draft (still open): " +
                      "".join(f"<br>· {_e(f)}" for f in card_set["automated_flags"]))
+    limited = presentation.limited_appraisal_notice(card_set)
+    limited_html = (f'<div class="limited" role="note">{_e(limited)}</div>' if limited else "")
     body = "".join(render_card(c, nav) for c in cards) or '<p class="na">No review items.</p>'
     viewnav = ""
     if nav:
@@ -1173,6 +1308,8 @@ def render_html(card_set: dict, title: str, doc_id: str, sync: Optional[dict] = 
                     'target="_blank" rel="noopener" title="Opens a print-ready page with every card in full; '
                     'choose Summary or Detailed there">Print / Save Evidence Cards as PDF</a>'
                     if export_md else "")
+    observation_export = (f'<a class="btn" href="/api/review/observation-audit/{nav["job_id"]}" download>Export observations (JSON)</a>'
+                          if export_md else '')
     export_md_button = ('<button class="btn primary" onclick="exportDecisionsMarkdown(\'summary\')" '
                         'title="Concise summary of your decisions, for preparing your review">'
                         'Export reviewer summary (.md)</button>'
@@ -1188,17 +1325,254 @@ def render_html(card_set: dict, title: str, doc_id: str, sync: Optional[dict] = 
     return f"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>{_e(title)}</title>
 <style>{_CSS}</style></head><body>
-<header><h1>{_e(title)}</h1><p>Each card shows the original AI-generated finding, manuscript evidence, suggested checks and
-questions that need your judgement. Your decisions are recorded here only; the review itself is not changed.</p></header>
+<header><h1>{_e(title)}</h1><p>{_e(INTRO_TEXT if any(c.get("kind") == COMPUTATION_KIND for c in cards) else INTRO_TEXT_AI_ONLY)}</p></header>
 {viewnav}
 <main><div class="notice"><strong>Prototype.</strong> {storage}
 {"<br>" + "<br>".join(notes) if notes else ""}<br><span id="syncStatus" class="meta"></span></div>
-{summary}
+{limited_html}{summary}
 <div class="toolbar"><span id="progress"></span>
 <button class="btn" onclick="expandAll(true)">Expand all</button>
 <button class="btn" onclick="expandAll(false)">Collapse all</button>
-{print_button}{export_md_button}<button class="btn" onclick="exportDecisions()" title="Structured data, for re-use in other tools">Export decisions (JSON)</button></div>
+{print_button}{export_md_button}{observation_export}<button class="btn" onclick="exportDecisions()" title="Structured data, for re-use in other tools">Export decisions (JSON)</button></div>
 {body}</main>
 <script>const DOC_ID = {_js(doc_id)}; const LABELS = {_js(labels)}; const SYNC = {_js(sync)};
 const EXPORT_MD = {_js(export_md)};
 {_JS}</script><script src="/review/passage-navigation.js"></script></body></html>"""
+
+
+# ---------------------------------------------------------------------------
+# Computational Evidence Cards (deterministic host calculations; no model)
+# ---------------------------------------------------------------------------
+# Built from computational_checks.run_checks results stored with a review.
+# They carry the same fields as other cards, so decisions, exports, printing
+# and fingerprints work unchanged, and they keep their own evidence class so a
+# calculation is never presented as an AI judgement or as an author error.
+COMPUTATION_KIND = "computation"
+COMPUTATION_KIND_NAMES = {
+    "deterministic computational finding": "Computational check (application calculation; not an AI judgement)",
+    "documentary observation": "Documentary check (printed values compared; not an AI judgement)",
+}
+DOCUMENTARY_NOTICE = (
+    "Compared by the application from the located manuscript text. The printed values conflict as read; this "
+    "does not establish an author error. Extraction loss (for example a dropped minus sign), typesetting or a "
+    "reporting convention can explain it. Check the original PDF before drawing any conclusion.")
+COMPUTATION_NOTICE = (
+    "Calculated by the application from the located manuscript text under the assumptions listed. "
+    "A discrepancy shows that the printed values are difficult to reconcile under these assumptions; it does "
+    "not establish an author error. Extraction loss, typesetting, a different analysis or definition can "
+    "explain it. Check the original PDF before drawing any conclusion.")
+CHECK_NAMES = {
+    "interval_containment": "Estimate and its reported interval",
+    "reversed_interval": "Order of interval bounds",
+    "test_statistic_p": "Test statistic and p-value",
+    "count_percentage": "Count, denominator and percentage",
+    "participant_accounting": "Participant accounting",
+    "percentage_change": "Percentage change",
+}
+
+
+def _computation_original(f: dict) -> str:
+    """Plain Markdown record of a finding; the text exports and prints show."""
+    lines = [f"- {f['summary']}",
+             f"  **Evidence class:** {f['evidence_class']} ({f['origin']})",
+             "  **Reported quantities:** " + "; ".join(f"{r['name']} = {r['raw']}" for r in f["reported"]),
+             "  **Calculation:** " + f["calculation"]["method"] + ". " + "; ".join(f["calculation"]["steps"]),
+             "  **Assumptions:** " + " ".join(f["assumptions"]),
+             "  **Limitations and alternative explanations:** " + " ".join(f["limitations_and_alternatives"]),
+             "  **What to investigate:** " + f["investigate"]]
+    return "\n".join(lines)
+
+
+def computational_cards(result: Optional[dict], sources: Dict[str, str]) -> List[dict]:
+    if not isinstance(result, dict):
+        return []
+    cards = []
+    for i, f in enumerate(result.get("findings") or [], 1):
+        loc = f.get("location") or {}
+        passages = []
+        for where in [loc] + list(f.get("also_at") or []):
+            quote = (where.get("passage") or "").strip()
+            if not quote:
+                continue
+            p = passage(quote, sources, "statement checked by the application")
+            p["sentences"] = [p["text"]]
+            p["page_reported"] = where.get("page")
+            if p["status"] != "located":
+                p["source"] = where.get("source")
+            passages.append(p)
+        values_passage = None
+        matched = ((f.get("calculation") or {}).get("matched_text") or "").strip()
+        if matched and matched != (loc.get("passage") or "").strip() and len(matched) >= 8:
+            candidate = passage(matched, sources, "printed values checked by the application")
+            if candidate["status"] == "located" and candidate["source"] == loc.get("source"):
+                values_passage = candidate
+        located = [p for p in passages if p["status"] == "located"]
+        unverified = [p for p in passages if p["status"] != "located"]
+        documentary = f.get("evidence_class") == "documentary observation"
+        state = "printed values in conflict" if documentary else "conditional discrepancy"
+        dims = {
+            "evidence": {"state": "located" if located else "not_located",
+                         "label": "Statement located verbatim" if located else "Statement not located verbatim",
+                         "basis": "The checked statement was matched against the extracted manuscript text."},
+            "factual_premise": {"state": "computed", "label": "Printed values read from the statement",
+                                "basis": "Numbers were read from the located statement; check them in the original PDF."},
+            "methodological_conclusion": {"state": "not_assessed", "label": "Not assessed",
+                                          "basis": "A calculation cannot show whether the analysis or conclusion is right."},
+            "evidence_completeness": {"state": "not_established", "label": "Not established",
+                                      "basis": "Only the located statement was used; tables and other sections were not."},
+        }
+        cards.append({
+            "label": f"N{i}",
+            "kind": COMPUTATION_KIND,
+            "kind_name": COMPUTATION_KIND_NAMES.get(f.get("evidence_class"), COMPUTATION_KIND_NAMES["deterministic computational finding"]),
+            "computation_check": f.get("check"),
+            "values_passage": values_passage,
+            "computation": f,
+            "title": CHECK_NAMES.get(f.get("check"), "Computational check") + ": " + _title(f.get("summary", "")),
+            "original": _computation_original(f),
+            "evidence": passages,
+            "evidence_groups": {"supporting": [], "qualifying": [], "other": located, "unverified": unverified},
+            "established": ["Calculated by the application (not an AI judgement): " + f["summary"]],
+            "uncertain": ([f"Assumption: {a}" for a in f.get("assumptions") or []]
+                          + [f"Alternative explanation: {a}" for a in f.get("limitations_and_alternatives") or []]),
+            "reviewer_check": f.get("investigate"),
+            "reviewer_check_source": "deterministic check of the application (no model)",
+            "dimensions": dims,
+            "verification_status": f"Deterministic computational check: {state}; no author error is established.",
+            "warnings": [],
+            "quotation_notice": None,
+            "duplicate_references_from": [],
+            "record_version": 2,
+            "provenance": {
+                "model_verdict": "", "model_verdict_name": "not applicable (no model involved)",
+                "model_reason": "", "model_reason_parts": None, "model_quote": "", "model_quote_located": None,
+                "model_correction": "", "model_surviving_point": "", "model_duplicate_of": "",
+                "model_reviewer_check": None, "model_evidence": None,
+                "application_action": "computed",
+                "application_action_name": "computed by the application (deterministic; no model)",
+                "application_note": f.get("id", ""),
+            },
+        })
+    return cards
+
+
+def computational_summary(result: dict) -> dict:
+    return {"schema_version": result.get("schema_version"), "origin": result.get("origin"),
+            "findings": len(result.get("findings") or []),
+            "consistent_counts": result.get("consistent_counts") or {},
+            "abstentions": result.get("abstentions") or {},
+            "authority": result.get("authority", ""), "error": result.get("error")}
+
+
+def manuscript_page_target(source: Optional[str], page: Optional[int], documents: list, job_id: str) -> Optional[dict]:
+    """Page-level navigation only, with the same document binding as manuscript_target.
+    Used where a statement cannot be located exactly: the viewer opens the page and
+    nothing is highlighted."""
+    if (not re.fullmatch(r"[0-9a-f]{12}", job_id or "") or not source or not isinstance(page, int) or page < 1):
+        return None
+    matches = [d for d in documents if d.get("source_label") == source]
+    if len(matches) != 1:
+        return None
+    d = matches[0]
+    if (not d.get("available") or d.get("suffix") != ".pdf"
+            or not re.fullmatch(r"d\d{1,2}", d.get("id") or "")):
+        return None
+    return {"job": job_id, "doc": d["id"], "page": page}
+
+
+def _computation_evidence_html(card: dict, f: dict, nav: Optional[dict]) -> List[str]:
+    """Manuscript evidence for a computational card, through the existing viewer.
+
+    1. The checked statement, located verbatim, with Show in manuscript.
+    2. The printed values alone (a tighter highlight), when they are located too.
+    3. Where the statement cannot be located, the page recorded in the extracted
+       text, opened without any highlight, and the limitation stated."""
+    documents = (nav or {}).get("documents", [])
+    job_id = (nav or {}).get("job_id", "")
+    groups = card["evidence_groups"]
+    h: List[str] = []
+    located = groups["other"]
+    if located:
+        h.append('<p class="meta">The checked statement was located verbatim in the extracted manuscript text. '
+                 'Show in manuscript highlights it in the original PDF; check the printed values there, '
+                 'because extraction can drop or alter characters such as minus signs.</p>')
+        h.append("".join(_passage_html(p, nav) for p in located))
+        values = card.get("values_passage")
+        if values and values.get("status") == "located":
+            target = manuscript_target(values, documents, job_id)
+            if target:
+                h.append('<div class="meta">Printed values only: <code>' + _e(values["text"]) + '</code></div>'
+                         f'<button type="button" class="btn show-manuscript" data-passage="{_e(_js(target))}">'
+                         'Show in manuscript</button>')
+        if nav and not any(manuscript_target(p, documents, job_id) for p in located):
+            h.append('<p class="meta">Show in manuscript is not available for this review: the original PDF is not '
+                     'stored with it, or its document cannot be matched to the extracted text.</p>')
+    for p in groups["unverified"]:
+        page = p.get("page_reported")
+        h.append('<p class="meta">The statement could not be re-located verbatim in the extracted text, so no '
+                 'passage is highlighted' + (f'. The extracted text places it on page {_e(page)}.' if page else '.')
+                 + '</p>' f'<blockquote class="unv">{_e(p["text"])}</blockquote>')
+        target = manuscript_page_target(p.get("source"), page, documents, job_id) if page else None
+        if target:
+            h.append(f'<button type="button" class="btn show-manuscript-page" data-page-target="{_e(_js(target))}">'
+                     f'Open manuscript at page {_e(page)} (no highlight)</button>')
+    return h
+
+
+def render_computation_card(card: dict, nav: Optional[dict] = None) -> str:
+    """A computational card: same decision workflow, its own evidence class."""
+    lab = _e(card["label"])
+    f = card.get("computation") or {}
+    documentary = f.get("evidence_class") == "documentary observation"
+    chip = ('<span class="chip warn">Documentary observation</span>' if documentary else
+            '<span class="chip warn">Deterministic calculation</span>')
+    chip += '<span class="chip good">No AI judgement</span>'
+    jumps = (f'<div class="jumps"><a href="#check-{lab}" onclick="return jumpTo(event,\'{lab}\',\'check\')">'
+             f'What needs checking?</a> · <a href="#evidence-{lab}" onclick="return jumpTo(event,\'{lab}\',\'evidence\')">'
+             'Manuscript evidence</a></div>')
+    h = [f'<details class="card computation" id="card-{lab}" data-label="{lab}" data-warn="0" data-computed="1"><summary>',
+         f'<span class="lbl">{lab}</span><div class="sumtext"><div class="kind">{_e(card["kind_name"])}</div>',
+         f'<div class="obs">{_e(f.get("summary", ""))}</div><div class="chips">{chip}</div>{jumps}</div>',
+         f'<span class="dec" id="dec-{lab}">Unreviewed</span></summary><div class="body">',
+         f'<div class="limited" role="note">{_e(DOCUMENTARY_NOTICE if documentary else COMPUTATION_NOTICE)}</div>',
+         f'<h3>1. {_e(CHECK_NAMES.get(f.get("check"), "Computational check"))}</h3>',
+         f'<p>{_e(f.get("summary", ""))}</p>',
+         f'<p class="meta">Evidence class: {_e(f.get("evidence_class", ""))}. Status: {_e(f.get("status", ""))}.</p>',
+         '<h4>Reported quantities</h4><table class="dims">']
+    for r in f.get("reported") or []:
+        h.append(f'<tr><td>{_e(r.get("name"))}</td><td><strong>{_e(r.get("raw"))}</strong></td></tr>')
+    h.append('</table>')
+    h.append(f'<h3 id="evidence-{lab}">2. Manuscript location and evidence</h3>')
+    loc = f.get("location") or {}
+    h.append(f'<p class="meta">{_e(loc.get("source", ""))}'
+             + (f' · page {_e(loc.get("page"))}' if loc.get("page") is not None else ' · page not marked')
+             + (f' · also printed at {len(f.get("also_at") or [])} further location(s)' if f.get("also_at") else '')
+             + '</p>')
+    h.extend(_computation_evidence_html(card, f, nav))
+    calc = f.get("calculation") or {}
+    h.append('<h3>3. Calculation (reproducible)</h3>'
+             f'<p class="meta">{_e(calc.get("method", ""))}</p><ol>'
+             + "".join(f'<li><code>{_e(step)}</code></li>' for step in calc.get("steps") or []) + '</ol>')
+    if calc.get("matched_text"):
+        h.append(f'<p class="meta">Text read: <code>{_e(calc["matched_text"])}</code></p>')
+    h.append('<h4>Assumptions</h4><ul>' + "".join(f'<li>{_e(a)}</li>' for a in f.get("assumptions") or []) + '</ul>')
+    h.append('<h4>Limitations and alternative explanations</h4><ul>'
+             + "".join(f'<li>{_e(a)}</li>' for a in f.get("limitations_and_alternatives") or []) + '</ul>')
+    h.append(f'<h3 id="check-{lab}">4. What the reviewer should investigate or request</h3>'
+             f'<p>{_e(f.get("investigate", ""))}</p>')
+    h.append('<h3>5. Your decision</h3><div class="decide">')
+    for choice, name in (("retain", "Retain"), ("revise", "Revise"), ("dismiss", "Dismiss")):
+        h.append(f'<button class="btn" data-choice-for="{lab}" data-choice="{choice}" '
+                 f'onclick="choose(\'{lab}\',\'{choice}\')">{name}</button>')
+    h.append(f'<button class="btn" id="confirm-{lab}" disabled onclick="confirmDecision(\'{lab}\')">Confirm decision</button>'
+             f'<button class="btn" id="undo-{lab}" style="display:none" onclick="undoDecision(\'{lab}\')">Undo</button></div>'
+             f'<textarea id="note-{lab}" rows="2" style="display:none;margin-top:6px" '
+             f'placeholder="How should this item be revised? (your wording; the review is not changed)"></textarea>'
+             f'<div class="print-note" id="pnote-{lab}"></div>')
+    h.append(f'<details class="prov"><summary>6. Calculation record</summary>'
+             f'<p class="meta">{_e(f.get("origin", ""))} · identifier {_e(f.get("id", ""))}</p>'
+             f'<pre>{_e(json.dumps(f, indent=1, ensure_ascii=False))}</pre></details>')
+    h.append(f'<div class="step"><button class="btn" onclick="stepFinding(\'{lab}\',-1)">← Previous finding</button>'
+             f'<button class="btn" onclick="stepFinding(\'{lab}\',1)">Next finding →</button></div>')
+    h.append('</div></details>')
+    return "".join(h)

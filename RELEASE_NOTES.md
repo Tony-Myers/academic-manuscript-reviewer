@@ -1,6 +1,24 @@
 # Release notes
 
-## 0.1.1 — maintenance release candidate (not released)
+## 0.2.0-rc.1 — Revision 4 release candidate (pre-release)
+
+- Established and integrated appraisal pathways, with explicit integrated context eligibility and no automatic pathway switch.
+- Computational/documentary Evidence Cards with reproducible calculations, assumptions and conservative statistical safeguards.
+- Separate dynamic appraisal-completeness notice, linked preliminary observations and audit; original saved reports retained.
+- Shared investigation controls across appraisal and cards, in-session state preservation and clearer manuscript-verification messages.
+- Narrow apostrophe-spacing correction for exact PDF localisation, retaining page fallback and substantive-difference safeguards.
+- Execution/configuration records and isolated instance controls from the frozen local implementation.
+- Rewritten academic-user README, retained technical guide, feature checklist, citation metadata, synthetic demonstration provenance and explicit release/link audits.
+
+Existing public model defaults, curated resources, Academic Chat prompts, licence notices and synthetic test safeguards are preserved. Public-specific numbered-list handling and original verifier provenance are retained during the source merge. No live inference, appraisal regeneration or bulk historical computational checks. No new Academic Chat capability.
+
+Reporting transparency versus methodological appropriateness is recorded as a future appraisal-development observation only; no prompt change implements it here.
+
+See [candidate validation](docs/release-validation.md) for actual software test evidence and [sanitisation audit](docs/public-release-audit.md) for unresolved checks. Passing regression is not scientific validation. The release-candidate designation is intentional; software validation does not establish methodological accuracy.
+
+## 0.1.1 — existing published source tag
+
+The public remote contains `v0.1.1`. The following records the original maintenance scope and validation limits; it is historical, not fresh Revision 4 validation.
 
 - Start non-Thinking chunk review at 1,800 tokens instead of 900. Preserve
   the existing recovery mechanism and Thinking-mode token settings.
@@ -32,8 +50,8 @@ The token allowance change is an operational change, not a demonstrated
 methodological-accuracy improvement. Full live-model inference and cross-platform
 validation have not been performed. A successful read-only checkpoint-identity
 check is a prerequisite for the maintenance commit; it does not establish
-live inference, Vision or methodological compatibility. Publication remains
-pending approval.
+live inference, Vision or methodological compatibility. The `v0.1.1` source tag is present on the public remote; the original validation
+limits above remain historical.
 
 ## 0.1.0 — first public source release
 

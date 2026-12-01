@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the version actually used. This file describes release candidate 0.2.0-rc.1."
+type: software
+title: "Academic Manuscript Reviewer"
+authors:
+  - family-names: Myers
+    given-names: Tony
+version: "0.2.0-rc.1"
+repository-code: "https://github.com/Tony-Myers/academic-manuscript-reviewer"
+url: "https://github.com/Tony-Myers/academic-manuscript-reviewer"
+license: Apache-2.0
+abstract: "Local academic reviewer assistance with manuscript evidence inspection, deterministic checks and separate human reviewer decisions. Reviewer notes are separately licensed under CC BY 4.0."
+keywords:
+  - academic manuscript review
+  - evidence inspection
+  - reviewer assistance

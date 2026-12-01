@@ -60,6 +60,25 @@
         || e.data?.type !== 'review-viewer:passage-state') return;
     sync(e.data.active);
   });
+  // Page-level navigation, used only where a passage cannot be located exactly:
+  // the viewer opens the page and nothing is highlighted.
+  function validPage(t) {
+    return t && /^[0-9a-f]{12}$/.test(t.job || '') && /^d\d{1,2}$/.test(t.doc || '')
+      && Number.isInteger(t.page) && t.page >= 1;
+  }
+  function showPage(t) {
+    if (!validPage(t)) return false;
+    if (embedded() && typeof window.parent.showManuscriptPage === 'function') return window.parent.showManuscriptPage(t);
+    const url = '/review/document-viewer#job=' + t.job + '&doc=' + t.doc + '&page=' + t.page;
+    if (popup && !popup.closed) { popup.location.href = url; popup.focus(); return true; }
+    const w = window.open(url, '_blank');
+    if (!w) { window.alert('Allow this local manuscript viewer to open, then try again.'); return false; }
+    popup = w; return true;
+  }
+  document.addEventListener('click', e => {
+    const p = e.target.closest('.show-manuscript-page'); if (!p) return;
+    try { showPage(JSON.parse(p.dataset.pageTarget)); } catch (err) {}
+  });
   document.addEventListener('click', e => {
     const b = e.target.closest('.show-manuscript'); if (!b) return;
     const t = JSON.parse(b.dataset.passage);
@@ -69,5 +88,5 @@
   try {
     if (embedded() && typeof window.parent.currentManuscriptPassage === 'function') sync(window.parent.currentManuscriptPassage());
   } catch (e) {}
-  window.ReviewPassages = { show, clear, sync, valid, key };
+  window.ReviewPassages = { show, clear, sync, valid, key, showPage, validPage };
 })();

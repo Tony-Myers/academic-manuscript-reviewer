@@ -1,7 +1,8 @@
 #!/bin/bash
 # Start the unified Qwen server (chat + review) and open the web UI.
 #
-# The default model is now the Qwen3.8-27B GGUF, served by llama.cpp's
+# The default model is the Qwen3.8 Flash-Next GGUF (Stage 3D: the same as the
+# application default; it was 27B), served by llama.cpp's
 # llama-server. This script will start llama-server for you if it is not
 # already running, then start the FastAPI app that talks to it.
 #
@@ -34,6 +35,10 @@ fi
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/scripts/model_aliases.sh"
 
+# Stage 3D: the start-up default is the application default (Flash-Next,
+# app/review_pipeline.py MODEL_NAME). It used to be 27B, so a full restart
+# silently loaded a different model from the one the application and the
+# browser selection expected. Set QWEN_MODEL in local.env to choose another.
 DEFAULT_MODEL="$QWEN38_27B_GGUF"
 
 # managed: this launcher starts llama-server for a GGUF model (the default).
@@ -86,7 +91,7 @@ Options:
   -h, --help          Show this help.
 
 Examples:
-  ./start_server.sh                          # Qwen3.8-27B GGUF (default)
+  ./start_server.sh                          # Qwen3.8 Flash-Next GGUF (default)
   ./start_server.sh --port 8090
   ./start_server.sh --model 35b --port 8090  # back to the MLX 35B model
   ./start_server.sh --model gemma4

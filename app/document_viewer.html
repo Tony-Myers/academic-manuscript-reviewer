@@ -241,6 +241,10 @@ async function renderPage() {
     const content = await page.getTextContent();
     try {
       const layer = new pdfjsLib.TextLayer({ textContentSource: content, container: text, viewport });
+      // PDF.js caches a zero minimum-font probe if its iframe is initially
+      // hidden. Zero collapses every text span and prevents exact highlights.
+      if (!(Number(text.style.getPropertyValue('--min-font-size')) > 0))
+        text.style.setProperty('--min-font-size', '1');
       // Explicit dimensions avoid depending on PDF.js viewer-wide CSS variables.
       text.style.width = (viewport.rawDims ? viewport.rawDims.pageWidth * state.scale * (page.userUnit || 1) : viewport.width) + 'px';
       text.style.height = (viewport.rawDims ? viewport.rawDims.pageHeight * state.scale * (page.userUnit || 1) : viewport.height) + 'px';

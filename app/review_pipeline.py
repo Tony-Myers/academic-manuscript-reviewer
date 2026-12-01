@@ -3,7 +3,8 @@
 Local peer-review pipeline using Qwen.
 
 The LLM is reached through llm_backend, which serves GGUF files via llama.cpp
-and MLX repo ids via mlx_lm. The default model is the Qwen3.8-27B GGUF; the
+and MLX repo ids via mlx_lm. The default model is the Qwen3.8 Flash-Next GGUF
+(MODEL_NAME below; the launch scripts use the same default since Stage 3D); the
 previously used MLX models remain selectable with --model.
 
 Architecture:
@@ -17,6 +18,7 @@ Architecture:
 
 from __future__ import annotations
 
+from model_identity import ModelIdentityError
 import argparse
 import csv
 import hashlib
@@ -65,7 +67,8 @@ from llm_backend import (  # noqa: E402
 # Configuration
 # ---------------------------------------------------------------------------
 
-# Default model: Qwen3.8-27B, Unsloth dynamic 4-bit GGUF, served by llama.cpp.
+# Qwen3.8-27B, Unsloth dynamic 4-bit GGUF, served by llama.cpp (selectable;
+# the default is Flash-Next, see MODEL_NAME).
 QWEN38_27B_GGUF = str(
     Path.home()
     / ".cache" / "huggingface" / "hub"
@@ -166,7 +169,7 @@ def model_display_name(name: str = None) -> str:
 
 MAX_SECTION_CHARS = 7000
 SECTION_MAX_TOKENS = 1800
-# Preserve the existing Thinking-mode answer allowance.
+# Keep the pre-existing Thinking answer allowance; only non-Thinking is raised.
 THINKING_SECTION_MAX_TOKENS = 900
 FILE_SYNTHESIS_MAX_TOKENS = 1200
 # Raised from 1600 when strengths gained an Evidence line. Confidence and the
@@ -3121,6 +3124,49 @@ def _page_of_block(block_text: str) -> Optional[int]:
     return int(found.group(1)) if found else None
 
 
+
+def _rotated_text_pages(pdf_path: Path,
+                        extracted_pages: set) -> Dict[int, str]:
+    """Identify substantially rotated PDF pages for visual inspection.
+
+    Rotation is a selection cue, not proof that a table exists.
+    """
+    candidates: Dict[int, str] = {}
+    try:
+        import pdfplumber
+
+        with pdfplumber.open(pdf_path) as pdf:
+            for page_number, page in enumerate(pdf.pages, 1):
+                if page_number in extracted_pages:
+                    continue
+
+                chars = page.chars
+                total = len(chars)
+
+                if total < 200:
+                    continue
+
+                rotated = sum(
+                    not char.get("upright", True)
+                    for char in chars
+                )
+
+                proportion = rotated / total
+
+                if proportion >= 0.70:
+                    candidates[page_number] = (
+                        "substantial rotated text "
+                        f"({proportion:.1%} of characters)"
+                    )
+
+    except Exception:
+        # Rotation detection is an enhancement; preserve existing
+        # text-based selection if the PDF cannot be inspected.
+        return {}
+
+    return candidates
+
+
 def _vision_fallback_pages(text: str, extracted_pages: set) -> Dict[int, str]:
     """Rank missing table captions before numerical-results pages; no model call.
 
@@ -3188,6 +3234,29 @@ def rescue_damaged_tables(pdf_path: Path,
     if page_text is not None:
         extracted_pages = {_page_of_block(block) for _, block in table_blocks}
         fallback = _vision_fallback_pages(page_text, extracted_pages)
+
+        rotated_pages = _rotated_text_pages(
+            pdf_path, extracted_pages
+        )
+
+        # Preserve explicit caption priority, then rotated pages,
+        # followed by lower-confidence numerical-results pages.
+        caption_pages = {
+            page: reason
+            for page, reason in fallback.items()
+            if reason.startswith("table caption")
+        }
+
+        combined_fallback = dict(caption_pages)
+
+        for page, reason in rotated_pages.items():
+            combined_fallback.setdefault(page, reason)
+
+        for page, reason in fallback.items():
+            combined_fallback.setdefault(page, reason)
+
+        fallback = combined_fallback
+
         # Image-only/poor-text PDFs have no reliable selection cues. Probe at
         # most two initial pages; never scan/render the entire document.
         if not table_blocks and not fallback:
@@ -3312,6 +3381,8 @@ def rescue_damaged_tables(pdf_path: Path,
             try:
                 from llm_backend import text_inference_check
                 healthy, check = text_inference_check()
+            except ModelIdentityError:
+                raise
             except Exception as exc:                        # noqa: BLE001
                 healthy, check = False, f"the text-only check could not run ({type(exc).__name__})"
             if usage is not None:
@@ -3508,6 +3579,8 @@ def load_document(
             tables, notes = rescue_damaged_tables(path, tables, page_text=text)
             extraction_notes.extend(notes)
         except VisionBackendFailure:
+            raise
+        except ModelIdentityError:
             raise
         except Exception as exc:                            # noqa: BLE001
             _note_vision_reason("failure_reasons", f"visual inspection failed ({type(exc).__name__})")
@@ -5697,16 +5770,17 @@ def extract_candidate_findings(review_text: str, source_name: str,
     for raw_line in (review_text or "").splitlines():
         line = raw_line.rstrip()
 
-        if line.startswith("## "):
+        heading = re.match(r"^\s*#{1,6}\s+(.+?)\s*#*\s*$", line)
+        if heading:
             flush()
-            current_section = line[3:].strip().lower()
+            current_section = heading[1].strip(" *").lower()
             continue
 
         if current_section not in _CANDIDATE_FINDING_SECTIONS:
             continue
 
         stripped = line.strip()
-        if stripped.startswith(("- ", "* ")):
+        if re.match(r"^(?:[-*+]|\d+[.)])\s+", stripped):
             flush()
             current_lines = [stripped]
         elif current_lines and stripped:
@@ -6045,6 +6119,12 @@ def distributed_chunk_evidence(chunks: list[str], budget: int) -> tuple[str, str
         "trimmed chunks were preserved."
     )
     return result, note
+
+
+def observational_calls_enabled() -> bool:
+    """QWEN_OBSERVATIONAL_CALLS=1 re-enables the traced-only whole-file
+    proposition, proposition-verification and triage calls (default off)."""
+    return os.environ.get("QWEN_OBSERVATIONAL_CALLS", "0").strip().lower() in ("1", "true", "yes", "on")
 
 
 def prepare_candidate_triage_evidence(
@@ -9721,13 +9801,19 @@ DESIGN_PATH = PIPELINE_PATH.parent / "design_expectations.py"
 # Source verification decides which items survive and how they are annotated.
 VERIFICATION_PATH = PIPELINE_PATH.parent / "source_verification.py"
 PIPELINE_VERSION = _fingerprint_of(PIPELINE_PATH, SERVER_PATH, BACKEND_PATH,
-                                   CHECKS_PATH, DESIGN_PATH, VERIFICATION_PATH)
+                                   CHECKS_PATH, DESIGN_PATH, VERIFICATION_PATH,
+                                   PIPELINE_PATH.parent / "quote_match.py",
+                                   PIPELINE_PATH.parent / "observation_accounting.py",
+                                   PIPELINE_PATH.parent / "numerical_evidence.py")
 
 
 def stale_module_warning() -> str:
     """A warning when the running code is older than the file on disk."""
     current = _fingerprint_of(PIPELINE_PATH, SERVER_PATH, BACKEND_PATH,
-                              CHECKS_PATH, DESIGN_PATH, VERIFICATION_PATH)
+                              CHECKS_PATH, DESIGN_PATH, VERIFICATION_PATH,
+                              PIPELINE_PATH.parent / "quote_match.py",
+                              PIPELINE_PATH.parent / "observation_accounting.py",
+                              PIPELINE_PATH.parent / "numerical_evidence.py")
     if current in ("unknown", PIPELINE_VERSION):
         return ""
     return (
@@ -10299,6 +10385,7 @@ def merge_reports(reports: List[str], stats: Optional[dict] = None,
     'Union the concerns and checks of several synthesis passes.'
     # Diagnostic only: when a list is supplied, each decision taken below is
     # appended to it as it is made. Nothing recorded affects the result.
+    import observation_accounting as oa
     record = decisions.append if isinstance(decisions, list) else None
     pass_numbers = [n + 1 for n, r in enumerate(reports or []) if r and r.strip()]
     reports = [r for r in reports if r and r.strip()]
@@ -10355,7 +10442,7 @@ def merge_reports(reports: List[str], stats: Optional[dict] = None,
                         "text": "\n".join(line for line in body[begin:end] if line.strip()),
                         "decision": "retained", "basis": "base report (first pass) is kept whole"})
 
-        def first_same(title, pool, label, compared):
+        def first_same(title, detail, pool, label, compared):
             # The comparison _same_item makes, in the same order, stopping at
             # the first item at or above the threshold, exactly as any() did.
             for position, item in enumerate(pool):
@@ -10365,8 +10452,9 @@ def merge_reports(reports: List[str], stats: Optional[dict] = None,
                 score, shared = _item_overlap(title, head.group(1))
                 if record:
                     compared.append({"pool": label, "position": position + 1,
-                                     "score": score, "shared_words": sorted(shared)})
-                if score >= SAME_ITEM_OVERLAP:
+                                     "score": score, "shared_words": sorted(shared),
+                                     "full_content_preserved": oa.can_absorb(detail, item)})
+                if score >= SAME_ITEM_OVERLAP and oa.can_absorb(detail, item):
                     return position
             return None
 
@@ -10377,10 +10465,10 @@ def merge_reports(reports: List[str], stats: Optional[dict] = None,
                 title = marker.match(chunk[0]).group(1)
                 compared: List[dict] = []
                 text = "\n".join(line for line in chunk if line.strip())
-                hit = first_same(title, existing, "existing", compared)
+                hit = first_same(title, text, existing, "existing", compared)
                 pool = "existing"
                 if hit is None:
-                    hit = first_same(title, additions, "addition", compared)
+                    hit = first_same(title, text, additions, "addition", compared)
                     pool = "addition"
                 if hit is not None:
                     if record:
@@ -10436,6 +10524,8 @@ def report_reliability_banner(report_text: str) -> str:
     independently raised, so the banner should describe what it actually measures rather than
     instructing the reader how much substantive weight to give the findings.
     """
+    if re.search(r"Quotation authentication: Exact quotation authenticated", report_text or ""):
+        return ""
     levels = re.findall(r"^\s*[-*]?\s*\**\s*Evidence\s+match:?\**\s*:?\s*(\w+)",
                         report_text or "", re.M | re.I)
     if not levels or any(level.lower() == "high" for level in levels):
@@ -10475,8 +10565,7 @@ def concern_confidence(
     # half a point per bout", which is in the abstract, alongside a fabricated
     # second quotation, and was reported as High.
     unverified = [q for q in quotes
-                  if (not quotation_sources(q, sources) if sources is not None else
-                      _missing_fragment(q, haystack, haystack_punct, haystack_nospace) is not None)]
+                  if not quotation_sources(q, sources if sources is not None else {"manuscript": source_text})]
     if unverified and len(unverified) < len(quotes):
         return ("Low", "one quotation was located in the manuscript and "
                        "another could not be")
@@ -10495,8 +10584,8 @@ def concern_confidence(
     if quotes:
         if sources is not None:
             names = list(dict.fromkeys(name for q in quotes for name in quotation_sources(q, sources)))
-            return ("High", "every quotation was located in supplied evidence: " + "; ".join(names))
-        return ("High", "every quotation was located in the manuscript")
+            return ("High", "every quotation was authenticated (not its interpretation) in supplied evidence: " + "; ".join(names))
+        return ("High", "every quotation was authenticated in the manuscript; interpretation requires human judgement")
     # A matching decimal establishes less than a verified quotation. Even
     # within application-identified table evidence, the same value can occur
     # in an unrelated row or table, and a mixed claim can cite other values
@@ -10519,6 +10608,7 @@ def authenticatable_quotes(text):
     quotes = list(dict.fromkeys(_quoted_spans(text or '') + _short_quoted_spans(text or '')))
     return [q.strip() for q in quotes if len(q.split()) >= 4 or re.search(r'\d', q)]
 
+
 def quotation_authentication_line(group_text, source_text):
     """Wording authentication only; never a grade of a finding's validity."""
     sources = source_text if isinstance(source_text, dict) else {"manuscript": source_text}
@@ -10530,6 +10620,32 @@ def quotation_authentication_line(group_text, source_text):
     else:
         state = "Not every quotation is authenticated; inspect the Evidence Card"
     return "* Quotation authentication: " + state + ". Wording/location only; evidential support and methodological correctness require human judgement."
+
+
+def refresh_authentication_labels(report_text, sources):
+    """Current display of historical labels, preserving all lines and stored bytes."""
+    if not sources:
+        return report_text
+    lines = report_text.splitlines(keepends=True)
+    bounds = None
+    for n, line in enumerate(lines):
+        h = _HEADING_RE.match(line)
+        if h:
+            if h[1].strip().lower().startswith("directly supported concerns"):
+                bounds = [n + 1, len(lines)]
+            elif bounds:
+                bounds[1] = n; break
+    if not bounds:
+        return report_text
+    start, stop = bounds
+    body = lines[start:stop]
+    for begin, end in _concern_groups(body):
+        label = quotation_authentication_line("".join(body[begin:end]), sources)
+        for n in range(begin, end):
+            if re.match(r"^\s*[-*]?\s*\**\s*(?:Evidence match|Quotation authentication)\s*:", body[n], re.I):
+                lines[start+n] = label + ("\n" if body[n].endswith("\n") else "")
+    return "".join(lines)
+
 
 def annotate_concern_confidence(
     report_text: str,
@@ -10606,6 +10722,9 @@ def format_action_list(report_text: str) -> str:
             title = title[:inline.start()].strip().rstrip(".").strip()
         confidence = ""
         for line in chunk:
+            if "Quotation authentication:" in line:
+                confidence = "high" if "Exact quotation authenticated" in line else "low"
+                break
             found = _EVIDENCE_MATCH_RE.match(line)
             if found:
                 confidence = found.group(1).lower()
@@ -10743,6 +10862,34 @@ def format_consistency_check(text: str,
     for warning in findings:
         lines.append(f"* {warning[len('WARNING: '):] if warning.startswith('WARNING: ') else warning}")
     return "\n".join(lines) + "\n"
+
+
+def statistics_before_synthesis_enabled() -> bool:
+    """QWEN_STATISTICS_BEFORE_SYNTHESIS=1 (default) supplies deterministic
+    statistical records to final synthesis; 0 restores appendix-only use."""
+    return os.environ.get("QWEN_STATISTICS_BEFORE_SYNTHESIS", "1").strip().lower() not in ("0", "false", "no", "off")
+
+
+def statistics_bundles_agree(before, after) -> dict:
+    """Whether two runs produced identical findings apart from model-item links."""
+    def strip(bundle):
+        return [{k: v for k, v in f.items() if k != "related_model_items"}
+                for f in (bundle or {}).get("findings") or []]
+    same = strip(before) == strip(after)
+    return {"identical_apart_from_model_item_links": same,
+            "pre_synthesis_findings": len((before or {}).get("findings") or []),
+            "final_findings": len((after or {}).get("findings") or [])}
+
+
+def deterministic_statistical_checks(sources, numerical_records=(), model_items=(), manuscript_id=None):
+    """Independent host checks; errors are explicit and never rewrite AI items."""
+    import statistical_verification as stats
+    try:
+        return stats.verify_statistics(sources, numerical_records, model_items, manuscript_id)
+    except Exception as exc:
+        return {'schema_version': 1, 'findings': [],
+                'extraction_issues': [{'status': 'verification_unavailable', 'reason': type(exc).__name__ + ': ' + str(exc)}],
+                'authority': 'Deterministic statistical verification did not complete.'}
 
 
 def format_expected_elements(text: str,
@@ -11041,8 +11188,7 @@ def mark_unverified_quotations(report_text: str, source_text: str | Dict[str, st
             content = line[open_at + 1:close_at].strip()
             if not (12 <= len(content) <= 400) or len(content.split()) < 4:
                 continue
-            if (quotation_sources(content, sources) if sources is not None else
-                    _missing_fragment(content, haystack, haystack_punct, haystack_nospace) is None):
+            if quotation_sources(content, sources if sources is not None else {"manuscript": source_text}):
                 continue
             drop.extend((open_at, close_at))
         if not drop:
@@ -11164,50 +11310,54 @@ def _bm25_scores(terms: set, blocks: List[Tuple[Optional[int], str]]) -> List[fl
 
 
 def select_passages(question: str, text: str,
-                    budget: Optional[int] = None) -> List[Tuple[Optional[int], str]]:
+                    budget: Optional[int] = None, *, diagnostics=None,
+                    require_relevance: bool = False) -> List[Tuple[Optional[int], str]]:
+    """Budgeted literal passages; optional diagnostics do not authenticate them.
+
+    Callers may require relevance. The existing orientation fallback remains
+    available and is explicitly distinguished from a relevant match.
     """
-    The passages of the manuscript most likely to answer a question, or all of
-    them when the manuscript fits.
-    """
+    from passage_retrieval import bounded_blocks
     if budget is None:
         budget = qa_passage_budget()
+    budget = max(0, int(budget))
+    original = _qa_blocks(text)
+    blocks, capacity_exclusions = bounded_blocks(original, budget)
     terms = _qa_terms(question)
-    blocks = _qa_blocks(text)
-    if not blocks:
-        return []
-    if len(text) <= budget:
-        return blocks
-    if not terms:
-        return blocks[:3]
-
-    scored = [(score, index, page, body)
-              for (score, (index, (page, body)))
-              in zip(_bm25_scores(terms, blocks), enumerate(blocks))
-              if score > 0]
-    scored.sort(key=lambda row: -row[0])
-
+    scores = _bm25_scores(terms, blocks) if blocks else []
+    relevant = [(score, index, page, body) for index, ((page, body), score)
+                in enumerate(zip(blocks, scores)) if score > 0]
     chosen, used = [], 0
-    for _score, index, page, body in scored:
-        if used + len(body) > budget:
-            continue
-        chosen.append((index, page, body))
-        used += len(body)
-        if used >= budget:
-            break
-    if not chosen:
-        # Terms that match nothing is not the same as an empty manuscript.
-        # Returning the opening passages lets the model answer "not in the
-        # passages I can see", which is the honest answer and the one the
-        # system prompt asks for; returning nothing would make the caller
-        # invent an error message instead.
-        used = 0
+    # Preserve the existing whole-source behaviour for question answering.
+    if len(text or '') <= budget and not require_relevance:
+        chosen = [(i, page, body) for i, (page, body) in enumerate(blocks)]
+        used = sum(len(body) for _, _, body in chosen)
+    else:
+        for _, index, page, body in sorted(relevant, key=lambda row: (-row[0], row[1])):
+            if used + len(body) <= budget:
+                chosen.append((index, page, body)); used += len(body)
+    if not chosen and not require_relevance:
         for index, (page, body) in enumerate(blocks):
-            if used + len(body) > budget:
-                break
-            chosen.append((index, page, body))
-            used += len(body)
+            if used + len(body) <= budget:
+                chosen.append((index, page, body)); used += len(body)
+    excluded_relevant = (any(score > 0 for score in _bm25_scores(terms, capacity_exclusions))
+                         if capacity_exclusions else False)
+    relevant_indices = {row[1] for row in relevant}
+    selected_relevant = any(index in relevant_indices for index, _, _ in chosen)
+    orientation = bool(chosen) and not selected_relevant
+    status = ('no_source_passage_available' if not original else
+              'passage_selected' if selected_relevant else
+              'relevant_passage_excluded_by_capacity' if relevant or excluded_relevant else
+              'no_relevant_passage_selected')
+    if diagnostics is not None:
+        diagnostics.update(status=status, budget_chars=budget, selected_chars=used,
+                           selected_count=len(chosen), relevant_fragment_count=len(relevant),
+                           relevant_fragments_excluded_by_capacity=max(0, len(relevant) - len(chosen)),
+                           oversized_atomic_fragments=len(capacity_exclusions),
+                           orientation_fallback=orientation,
+                           authority='Retrieval only; source support and methodological validity not established.')
     chosen.sort(key=lambda row: row[0])
-    return [(page, body) for _index, page, body in chosen]
+    return [(page, body) for _, page, body in chosen]
 
 
 def select_source_passages(question: str, sources: Dict[str, str],
@@ -11246,7 +11396,8 @@ what a paper of this kind usually says.
 that is what you are quoting.
 - Do not judge the paper, recommend a decision, or suggest improvements unless \
 asked, and then only from what the passages support.
-- Be brief. A located quotation with its page is a complete answer."""
+- Be brief. A located quotation with its page is a complete answer.
+- {language}"""
 
 _ABSENCE_PARTIAL = ("- The passages below are a selection from a long document. "
                     "The absence of something from them is not evidence of "
@@ -11258,8 +11409,9 @@ _ABSENCE_COMPLETE = ("- The passages below are the whole manuscript, in order. "
                      "never of what a figure might show, since figures are not "
                      "in the text.")
 
-QA_SYSTEM_PARTIAL = QA_SYSTEM_HEAD.format(absence=_ABSENCE_PARTIAL)
-QA_SYSTEM_COMPLETE = QA_SYSTEM_HEAD.format(absence=_ABSENCE_COMPLETE)
+import language_style as _language_style  # noqa: E402
+QA_SYSTEM_PARTIAL = QA_SYSTEM_HEAD.format(absence=_ABSENCE_PARTIAL, language=_language_style.BRITISH_ENGLISH_RULE)
+QA_SYSTEM_COMPLETE = QA_SYSTEM_HEAD.format(absence=_ABSENCE_COMPLETE, language=_language_style.BRITISH_ENGLISH_RULE)
 QA_SYSTEM = QA_SYSTEM_PARTIAL          # kept for callers that want the default
 
 
@@ -11455,8 +11607,40 @@ def format_citation_check(problems: List[str], report_text: str = "") -> str:
     return "\n".join(lines) + "\n"
 
 
+def table_source_labels_enabled() -> bool:
+    """QWEN_TABLE_SOURCE_LABELS=1 (default) states each table reading's origin."""
+    return os.environ.get("QWEN_TABLE_SOURCE_LABELS", "1").strip().lower() not in ("0", "false", "no", "off")
+
+
+def table_reading_origin(block_text: str) -> str:
+    """Plain statement of where a table reading came from; never claims verification."""
+    found = re.search(r"(?mi)^Source:\s*(\S+)", str(block_text or ""))
+    source = (found.group(1) if found else "").strip().lower()
+    if source == "vision" or getattr(block_text, "source_kind", None) == "vision":
+        return ("Reading origin: Vision model transcription of the page image. Not checked against the "
+                "PDF text layer or the original PDF; values are provisional.")
+    if source:
+        return (f"Reading origin: PDF text-layer table extraction ({source}). Literal extracted values; "
+                "layout may be imperfect; not independently checked against the original PDF.")
+    return "Reading origin: not recorded. Treat the values as unverified."
+
+
+def tables_prompt_intro(scope: str = "manuscript(s)") -> str:
+    """How synthesis prompts introduce table readings."""
+    if not table_source_labels_enabled():
+        return (f"Tables extracted from the {scope}. These are the paper's own reported values. "
+                "Treat them as primary evidence, quote from them when a concern turns on a number, "
+                "and check the narrative against them:")
+    return (f"Table readings extracted from the {scope}. Each reading states its origin: a PDF text-layer "
+            "extraction (literal text from the PDF) or a Vision transcription (a model's reading of the page "
+            "image). None has been independently checked against the original PDF. Use them as the best "
+            "available reading of the reported values, quote them with their origin and page, check the "
+            "narrative against them, and treat a value as provisional where readings differ or only a Vision "
+            "transcription exists:")
+
+
 def tables_for_prompt(table_blocks: List[Tuple[int, str]],
-                      source_text: str = "") -> str:
+                      source_text: str = "", source_name: str = "manuscript") -> str:
     """
     Render extracted tables for a synthesis prompt.
 
@@ -11475,11 +11659,16 @@ def tables_for_prompt(table_blocks: List[Tuple[int, str]],
     ]
     if not table_blocks:
         return "\n\n".join(notes)
+    import numerical_evidence as ne
+    differences = ne.compare(source_text, table_blocks, source_name)
     parts: List[str] = list(notes)
+    pair_context = ne.prompt_compact(differences) if table_source_labels_enabled() else ne.prompt(differences)
+    if pair_context:
+        parts.append(pair_context)
     predictor_summary = summarise_model_predictors(table_blocks)
     if predictor_summary:
         parts.append(predictor_summary)
-    total = 0
+    total = sum(map(len, parts))
     for page_num, block_text in table_blocks:
         lines = [ln for ln in block_text.splitlines() if ln.strip()]
         truncated = False
@@ -11492,6 +11681,8 @@ def tables_for_prompt(table_blocks: List[Tuple[int, str]],
         warning = table_fragmentation_warning(block_text)
         if warning:
             rendered = warning + "\n" + rendered
+        if table_source_labels_enabled():
+            rendered = table_reading_origin(block_text) + "\n" + rendered
         if total + len(rendered) > MAX_PROMPT_TABLE_CHARS:
             parts.append("... (further tables omitted for length)")
             break
@@ -11561,15 +11752,28 @@ def fit_to_budget(text: str, budget: int, unit: str = "section") -> Tuple[str, s
     return "".join(kept), note
 
 
+FINAL_HEADING_ENDING = ('- End the appraisal after the items under the final heading. When an observation register is '
+                        'supplied, the only text permitted after them is the disposition block specified in the '
+                        'observation-accounting instructions.')
+
+
 @ea.stage("file-synthesis")
 def synthesize_file_review(model, tokenizer, file_name: str, combined_chunk_review: str,
                            appraisal_context: str = "", manifest_summary: str = "",
-                           tables_text: str = "") -> str:
-    budget = prompt_char_budget(reserve_tokens=FILE_SYNTHESIS_MAX_TOKENS)
+                           tables_text: str = "", observations=None, accounting_sink=None) -> str:
+    import observation_accounting as oa
+    original_chunk_review = combined_chunk_review
+    observation_block, transport = "", None
+    output_tokens = FILE_SYNTHESIS_MAX_TOKENS + oa.metadata_tokens(len(observations or []))
+    budget = prompt_char_budget(reserve_tokens=output_tokens)
     budget -= len(tables_text) + len(appraisal_context) + len(manifest_summary) + 4000
-    combined_chunk_review, overflow_note = fit_to_budget(
-        combined_chunk_review, max(4000, budget), "chunk"
-    )
+    if observations:
+        # The measured assembly below allocates observations before notes.
+        combined_chunk_review, overflow_note = "", ""
+    else:
+        combined_chunk_review, overflow_note = fit_to_budget(
+            combined_chunk_review, max(0, budget), "chunk"
+        )
     context_block = ""
     if overflow_note:
         print(f"[context] {overflow_note}", flush=True)
@@ -11580,10 +11784,11 @@ def synthesize_file_review(model, tokenizer, file_name: str, combined_chunk_revi
         context_block += f"\nEvidence manifest:\n{manifest_summary}\n"
     if tables_text:
         context_block += (
-            "\nTables extracted from this manuscript. These are the paper's own "
-            "reported values; treat them as primary evidence and quote from them "
-            "where a concern turns on a number:\n"
-            f"{tables_text}\n"
+            ("\nTables extracted from this manuscript. These are the paper's own "
+             "reported values; treat them as primary evidence and quote from them "
+             "where a concern turns on a number:\n" if not table_source_labels_enabled()
+             else "\n" + tables_prompt_intro("this manuscript") + "\n")
+            + f"{tables_text}\n"
         )
 
     user_text = f"""
@@ -11607,7 +11812,7 @@ Rules:
 - Base the summary on the chunk notes and on the extracted tables above.
 - Where a table above reports an estimate, interval or fit statistic, use it. Never describe a value as unreported, unavailable or not extractable if it appears in those tables.
 - Compare what the tables show against what the narrative claims. A covariate the text says was adjusted for, but which is absent from that model's predictor list, is a reportable inconsistency, as is a model that includes a term its counterparts omit.
-- Maximum 4 bullets under any heading.
+- Use concise bullets; do not lose distinct consequential observations to a fixed quota.
 - Prefer directly supported points over generic reviewer concerns.
 - Prioritise methodological consequence, not merely ease of verification. A clearly evidenced minor arithmetic or reporting issue should not displace a more consequential concern about the study's design, sampling, measurement, analysis, or interpretation when the latter is adequately grounded in the chunk notes.
 - Before selecting concerns and questions, consider the file as a whole. Resolve chunk-local uncertainty against information reported in other chunks: do not retain "not shown in this chunk" as a file-level issue when another chunk supplies the information.
@@ -11631,12 +11836,44 @@ Chunk notes:
 {combined_chunk_review}
 \"\"\"
 """.strip()
+    if observations:
+        # Stage 3A: the disposition block is the required ending, so the
+        # earlier "finish cleanly" instruction is replaced, not contradicted.
+        user_text = user_text.replace('- Finish cleanly after the final heading.', FINAL_HEADING_ENDING, 1)
+        # Measure the actual fixed prompt rather than relying on the earlier
+        # conservative estimate. Originals take precedence over repeated notes.
+        prefix = user_text.rsplit('\nChunk notes:', 1)[0] + '\nChunk notes:\n"""\n'
+        ending = '\n"""\n'
+        limit = prompt_char_budget(reserve_tokens=output_tokens) - 1000
+        room = max(0, limit - len(prefix) - len(ending))
+        if room == 0:
+            limited = ("# File synopsis\nSynthesis could not fit the available context.\n"
+                       "# Reporting limits or ambiguities\n* File synthesis context capacity exceeded; "
+                       "all observations remain unresolved in the audit.")
+            _, transport = oa.instruction(observations, "file", 0)
+            _, record = oa.split_output(limited, observations, "file", transport)
+            record['errors'].append('SYNTHESIS_FIXED_CONTEXT_CAPACITY_EXCEEDED')
+            if accounting_sink is not None: accounting_sink.append(record)
+            return limited
+        observation_block, transport = oa.instruction(observations, "file", room, contract_last=True)
+        notes, note = fit_to_budget(original_chunk_review, max(0, room - len(observation_block)), "chunk")
+        transport['chunk_notes_truncated'] = bool(note)
+        transport['chunk_notes_original_chars'] = len(original_chunk_review)
+        transport['chunk_notes_supplied_chars'] = len(notes)
+        transport['context_materially_limited'] |= bool(note)
+        if note: transport['warnings'].append('CHUNK_NOTES_CONTEXT_CAPACITY_EXCEEDED')
+        user_text = prefix + notes + ending + observation_block
     prompt = apply_chat_template_compat(tokenizer, user_text)
     sampler = make_default_sampler()
     out = generate(
         model, tokenizer, prompt=prompt,
-        max_tokens=FILE_SYNTHESIS_MAX_TOKENS, sampler=sampler, verbose=False
+        max_tokens=output_tokens, sampler=sampler, verbose=False
     )
+    if observations:
+        out, record = oa.split_output(out, observations, "file", transport,
+                                      evidence_texts=[tables_text] if tables_text else None)
+        if accounting_sink is not None:
+            accounting_sink.append(record)
     return clean_model_output(out)
 
 
@@ -11651,6 +11888,88 @@ def supplementary_review_role(primary_source: str) -> str:
             "their exact source names; distinguish conflicting sources explicitly.\n")
 
 
+def final_synthesis_input(model, tokenizer, user_text: str, joined_text: str, observations,
+                          output_tokens: int, manuscripts=None, statistics=None,
+                          numerical_records=None, extraction_notes=None, primary_source=""):
+    """
+    Final-synthesis user text and its transport/budget receipt.
+
+    QWEN_FINAL_BUDGET=tokens (default) measures tokens (token_budget); legacy
+    restores the previous character budget. QWEN_FINAL_EVIDENCE=adaptive
+    (default) supplies the whole extracted manuscript when it fits, otherwise a
+    shared evidence index; legacy keeps register-level evidence blocks. Without
+    a defensible token counter the previous character budget is used and the
+    receipt says so: a fixed ratio is never relied on silently.
+    """
+    import synthesis_integrity as integrity
+    import token_budget as tb
+    import final_evidence as fe
+    marker, ending = '\nFile summaries:\n"""\n', '\n"""'
+    tail = marker + joined_text + ending
+    notes: List[str] = []
+    if tb.budget_mode() == tb.MODE_TOKENS and user_text.endswith(tail):
+        fixed = user_text[:-len(tail)]
+        try:
+            budget, notes = tb.make_budget(model, tokenizer, output_tokens)
+            if budget is not None:
+                if fe.evidence_mode() == fe.MODE_ADAPTIVE:
+                    text, transport = fe.assemble(fixed, joined_text, observations, budget,
+                                                  manuscripts=manuscripts, statistics=statistics,
+                                                  numerical_records=numerical_records,
+                                                  extraction_notes=extraction_notes,
+                                                  primary_source=primary_source or None)
+                    transport["evidence_admission"] = dict(transport.get("final_evidence") or {}, version=2)
+                    return text, transport
+                return _legacy_evidence_token_budget(fixed, joined_text, observations, budget, statistics)
+        except tb.CountingUnavailable as exc:
+            notes.append(f"token counting failed during assembly: {exc}")
+    limit = prompt_char_budget(reserve_tokens=output_tokens) - 1000
+    user_text, transport = integrity.final_context(user_text, joined_text, observations, limit)
+    transport["budget_mode"] = "legacy"
+    transport["token_budget"] = {"mode": "legacy", "character_limit": limit,
+                                 "chars_per_token_assumed": PROMPT_CHARS_PER_TOKEN,
+                                 "reason": ("QWEN_FINAL_BUDGET=legacy" if tb.budget_mode() == tb.MODE_LEGACY
+                                            else "no defensible token counter; previous character budget used"),
+                                 "notes": notes}
+    if tb.budget_mode() == tb.MODE_TOKENS:
+        transport.setdefault("warnings", []).append("TOKEN_BUDGET_UNAVAILABLE_LEGACY_CHARACTER_BUDGET_USED")
+    return user_text, transport
+
+
+def _legacy_evidence_token_budget(fixed, joined_text, observations, budget, statistics):
+    """Token budget with the previous register-level evidence admission.
+
+    The character limit given to the existing assembly is derived from the
+    measured token cap and then checked against a whole-request measurement;
+    it is reduced by 5% steps until the request fits.
+    """
+    import synthesis_integrity as integrity
+    import final_evidence as fe
+    cap = budget.prompt_cap - budget.planning_overhead()
+    stats_text = ""
+    if statistics is not None:
+        stats_text, stats_receipt = fe.statistics_block(statistics, budget, max(0, cap // 8))
+    else:
+        stats_receipt = {"available": False, "records_supplied": 0}
+    base = fixed + stats_text
+    marker, ending = '\nFile summaries:\n"""\n', '\n"""'
+    ratio = max(1.0, len(base) / max(1, budget.count(base)))
+    limit = int(cap * ratio)
+    for _ in range(12):
+        text, transport = integrity.final_context(base + marker + joined_text + ending, joined_text,
+                                                  observations, limit)
+        result = budget.validate(text)
+        if result["fits"] or transport.get("fixed_context_exceeded"):
+            break
+        limit = int(limit * 0.95)
+    transport.update(budget_mode="tokens", statistical_records=stats_receipt, token_budget=budget.receipt(),
+                     final_prompt_actual_tokens=result["prompt_tokens"] if result.get("exact") else None,
+                     final_prompt_estimated_tokens=None if result.get("exact") else result["prompt_tokens"])
+    if not result["fits"]:
+        transport["fixed_context_exceeded"] = True
+    return text, transport
+
+
 @ea.stage("final-synthesis")
 def synthesize_report(
     model,
@@ -11662,6 +11981,12 @@ def synthesize_report(
     primary_source: str = "",
     accounting_context: Optional[dict] = None,
     accounting_sink: Optional[list] = None,
+    observations=None,
+    observation_sink=None,
+    manuscripts: Optional[Dict[str, str]] = None,
+    statistics: Optional[dict] = None,
+    numerical_records: Optional[list] = None,
+    extraction_notes: Optional[List[str]] = None,
 ) -> str:
     """
     Create one integrated internal critical-appraisal memo.
@@ -11691,12 +12016,7 @@ def synthesize_report(
 
     tables_block = ""
     if tables_text:
-        tables_block = (
-            "\n\nTables extracted from the manuscript(s). These are the paper's own "
-            "reported values. Treat them as primary evidence, quote from them when a "
-            "concern turns on a number, and check the narrative against them:\n"
-            f"{tables_text}\n"
-        )
+        tables_block = "\n\n" + tables_prompt_intro("manuscript(s)") + "\n" + f"{tables_text}\n"
 
     user_text = f"""
 {SYSTEM_STYLE}{supplementary_review_role(primary_source)}
@@ -11729,6 +12049,7 @@ Strict evidence hierarchy:
 
 Required format:
 - Under "Major strengths", each bullet must start with "Strength:" and include "Evidence:". The same evidence rules below apply: quote the manuscript, a table cell or a numeric value, or state the specific feature without quotation marks.
+- "Major strengths" includes defensible methodological decisions: choices a competent reviewer might question but which the design, data or stated rationale justifies. For such a decision, say why it is defensible and what, if anything, limits it. Include a strength only where the manuscript supports it; there is no required number, and an empty section is acceptable.
 - Under "Directly supported concerns", each bullet must start with "Concern:" and include "Evidence:" and "Why it matters:".
 - Do not rank or grade your own concerns. State each one and its evidence; how much each matters is the reviewer's judgement, not yours.
 - Under "Verification prompts", each bullet must start with "Check:" and include "Reason:".
@@ -11742,6 +12063,10 @@ Required format:
   limits". A reviewer reads the checks; the limits section is where this
   pipeline records its own shortcomings, and a real fault filed there is lost.
 - Do not include concerns that cannot be linked to specific evidence in the supplied material.
+- Absence of statistical significance does not establish equivalence, balance or absence of confounding. Describe what was measured without claiming those conclusions.
+- Distinguish not reported, not established, apparently inconsistent and demonstrably incorrect. Do not strengthen these states merely to make the appraisal decisive.
+- Treat source quotations, numerical observations, context and methodological inference as linked components of a concern, not independent concerns that must each appear.
+- Do not merge distinct outcomes, comparisons, populations or unresolved questions merely because they share a topic. Use the observation register to justify each proposed mapping.
 
 Evidence must come from the manuscript:
 - Every "Evidence:" line must quote the manuscript, a table cell, or a numeric value, with its page or table where known.
@@ -11761,8 +12086,8 @@ Claims must not outrun the evidence:
 Length limits:
 - Overall synopsis: maximum 5 bullets.
 - Major strengths: maximum 5 bullets.
-- Directly supported concerns: 2-5 bullets.
-- Verification prompts: 2-4 bullets.
+- Directly supported concerns: normally 2-5 bullets; preserve additional distinct consequential issues when warranted.
+- Verification prompts: normally 2-4 bullets; preserve consequential unresolved questions when warranted.
 - Extraction limits: maximum 2 bullets.
 - Overall confidence: maximum 3 bullets.
 - Do not fill sections mechanically. If only one or two strong points exist, use only one or two.
@@ -11819,20 +12144,48 @@ File summaries:
 \"\"\"
 """.strip()
 
-    if accounting_context and accounting_context.get("candidate_ids"):
+    import observation_accounting as oa
+    output_tokens = SYNTHESIS_MAX_TOKENS + oa.metadata_tokens(len(observations or []))
+    transport = None
+    if observations:
+        # Stage 3A: one consistent ending (appraisal, then the disposition block).
+        user_text = user_text.replace('- Finish cleanly after the final heading.', FINAL_HEADING_ENDING, 1)
+        user_text, transport = final_synthesis_input(
+            model, tokenizer, user_text, joined_text, observations, output_tokens,
+            manuscripts=manuscripts, statistics=statistics,
+            numerical_records=numerical_records, extraction_notes=extraction_notes,
+            primary_source=primary_source)
+        if transport['fixed_context_exceeded']:
+            limited = ("# Overall synopsis\nSynthesis could not fit the available context.\n"
+                       "# Extraction limits\n* Limit: Final synthesis context capacity exceeded; "
+                       "all observations remain unresolved in the audit. No appraisal was inferred.")
+            _, record = oa.split_output(limited, observations, "final", transport)
+            record['errors'].append('SYNTHESIS_FIXED_CONTEXT_CAPACITY_EXCEEDED')
+            if observation_sink is not None: observation_sink.append(record)
+            return limited
+    elif accounting_context and accounting_context.get("candidate_ids"):
         import synthesis_concern_accounting as sca
         user_text += sca.synthesis_instruction(accounting_context)
     prompt = apply_chat_template_compat(tokenizer, user_text)
+    if transport is not None:
+        import synthesis_integrity as integrity
+        integrity.measure_prompt(transport, prompt, tokenizer)
     sampler = make_default_sampler(temperature)
     out = generate(
         model,
         tokenizer,
         prompt=prompt,
-        max_tokens=SYNTHESIS_MAX_TOKENS,
+        max_tokens=output_tokens,
         sampler=sampler,
         verbose=False,
     )
-    if accounting_context and accounting_context.get("candidate_ids"):
+    if observations:
+        evidence_texts = ([tables_text] if tables_text else []) + [
+            a.get("block", "") for a in ((transport or {}).get("final_evidence") or {}).get("admitted", [])]
+        out, record = oa.split_output(out, observations, "final", transport, evidence_texts=evidence_texts)
+        if observation_sink is not None:
+            observation_sink.append(record)
+    elif accounting_context and accounting_context.get("candidate_ids"):
         body, provenance = sca.separate_provenance(out, accounting_context)
         if accounting_sink is not None:
             accounting_sink.append(provenance)
@@ -12662,6 +13015,21 @@ def main() -> int:
     print(f"Loading model: {MODEL_NAME}")
     model, tokenizer = load(MODEL_NAME)
     print(f"Backend: {current_backend()}")
+    # Stage 3D (A1): the command line names the expected model (--model or its
+    # default). A llama-server holding a different checkpoint is refused
+    # before any inference, and a change during the review stops it.
+    import llm_backend as _llm
+    import model_identity as mi
+    if isinstance(model, _llm.LlamaServerModel):
+        identity_guard = mi.IdentityGuard(mi.describe(MODEL_NAME, "command line --model"),
+                                          "command line --model (or its default)", model.base_url)
+        try:
+            identity_guard.verify_before_inference()
+        except mi.ModelIdentityError as exc:
+            print(str(exc), file=sys.stderr)
+            print("Pass --model with the loaded checkpoint to review with it explicitly.", file=sys.stderr)
+            return 2
+        _llm.identity_guard(identity_guard).__enter__()  # held until the process exits
 
     file_summaries: List[Tuple[str, str]] = []
     per_file_tables: Dict[str, List[Tuple[int, str]]] = {}
@@ -12671,12 +13039,18 @@ def main() -> int:
     # verify against the summary and the check would confirm nothing.
     per_file_source_text: Dict[str, str] = {}
     all_manifests: List[EvidenceManifest] = []
+    import observation_accounting as oa
+    import numerical_evidence as ne
+    all_observations, observation_records, numerical_records = [], [], []
+    final_observation_output = []
 
-    for path in input_paths:
+    for source_index, path in enumerate(input_paths):
         print(f"Reading: {path}")
         try:
             text, table_blocks, _extraction_notes = load_document(path)
         except VisionBackendFailure:
+            raise
+        except ModelIdentityError:
             raise
         except Exception as e:
             file_summaries.append((path.name, f"Failed to read file: {e}"))
@@ -12713,7 +13087,8 @@ def main() -> int:
 
         appraisal_context = ""
         manifest_summary = manifest.summary_text()
-        file_tables_text = tables_for_prompt(table_blocks, source_text=text)
+        file_tables_text = tables_for_prompt(table_blocks, source_text=text, source_name=path.name)
+        numerical_records.extend(ne.compare(text, table_blocks, path.name))
         for note in (document_extraction_quality(text),
                      missing_tables_warning(text, table_blocks)):
             if note:
@@ -12737,11 +13112,18 @@ def main() -> int:
                     appraisal_context=appraisal_context,
                     manifest_summary=manifest_summary,
                 )
+            except ModelIdentityError:
+                raise
             except Exception as e:
                 reviewed = f"Chunk review failed: {e}"
             chunk_outputs.append(reviewed)
 
         combined = "\n\n".join(f"### Chunk {i}\n{txt}" for i, txt in enumerate(chunk_outputs, start=1))
+
+        candidates = [c for i, output in enumerate(chunk_outputs, 1)
+                      for c in extract_candidate_findings(output, path.name, i)]
+        observations = oa.observations(candidates, chunks, namespace=f"D{source_index + 1}")
+        file_observation_output = []
 
         # --- Phase 5: File-level synthesis ---
         print(f"  Synthesising file-level review for {path.name}...")
@@ -12751,9 +13133,18 @@ def main() -> int:
                 tables_text=file_tables_text,
                 appraisal_context=appraisal_context,
                 manifest_summary=manifest_summary,
+                **({"observations": observations, "accounting_sink": file_observation_output} if observations else {}),
             )
+        except ModelIdentityError:
+            raise
         except Exception as e:
             file_summary = f"# File synopsis\nFile-level synthesis failed: {e}"
+        if observations:
+            record = file_observation_output[0] if file_observation_output else oa.split_output(file_summary, observations, "file")[1]
+            observation_records.append(record)
+            for o, d in zip(observations, record["records"]):
+                o["file_decision"] = {k: d[k] for k in ("disposition", "target", "reason", "complete", "problems")}
+            all_observations.extend(observations)
         file_summaries.append((path.name, file_summary))
 
     # --- Phase 5 continued: Final synthesis ---
@@ -12765,10 +13156,9 @@ def main() -> int:
         final_report = synthesize_report(
             model, tokenizer, file_summaries,
             all_manifests=all_manifests,
-            tables_text=tables_for_prompt(
-                all_table_blocks,
-                source_text="\n".join(per_file_source_text.values()),
-            ),
+            tables_text="\n\n".join(tables_for_prompt(per_file_tables[name], body, name)
+                                     for name, body in per_file_source_text.items()),
+            **({"observations": all_observations, "observation_sink": final_observation_output} if all_observations else {}),
         )
 
         # --- Phase 6: Programmatic post-checks ---
@@ -12792,9 +13182,11 @@ def main() -> int:
             programmatic_corrections=all_corrections if all_corrections else None,
         )
 
+        observation_records.extend(oa.finalise(final_observation_output, final_report))
+
         # --- Phase 6b: Light contradiction correction ---
         all_text = "\n\n".join(text for _, text in file_summaries)
-        all_tables = [tbl for tables in per_file_tables.values() for _, tbl in tables]
+        all_tables = [tbl for tables in per_file_tables.values() for _, tbl in tables if not is_visual_transcription(tbl)]
 
         # --- Phase 6c: Direction-of-effect consistency guard ---
         final_report = correct_direction_of_effect_summaries(
@@ -12815,7 +13207,7 @@ def main() -> int:
             final_report = f"> **{stale}**\n\n" + final_report
 
         table_source = "\n".join(
-            block for tables in per_file_tables.values() for _, block in tables
+            block for tables in per_file_tables.values() for _, block in tables if not is_visual_transcription(block)
         )
         citation_source = "\n".join(per_file_source_text.values()) + "\n" + table_source
         final_report = annotate_concern_confidence(
@@ -12835,6 +13227,8 @@ def main() -> int:
         )
         final_report += format_citation_check(report_problems)
 
+    except ModelIdentityError:
+        raise
     except Exception as e:
         final_report = (
             "# Overall synopsis\n"
@@ -12842,8 +13236,24 @@ def main() -> int:
             "# File-level notes\n\n"
             + "\n\n".join(f"## {name}\n{summary}" for name, summary in file_summaries)
         )
+    if all_observations and not final_observation_output:
+        observation_records.append(oa.split_output(final_report, all_observations, "final")[1])
+    final_report = oa.notice(final_report, oa.warning(observation_records) + ne.summary(numerical_records))
+    if observation_records:
+        final_report += "\n\n## Observation accounting audit\n\n" + "\n".join(oa.render_record(r) for r in observation_records)
+    import statistical_verification as stats
+    deterministic_statistics = deterministic_statistical_checks(per_file_source_text, numerical_records)
+    final_report += stats.render(deterministic_statistics)
+    try:
+        import llm_backend as _llm
+        _llm.raise_if_identity_compromised()
+    except Exception as exc:  # Stage 3D (A1): nothing is saved from a substituted model
+        print(str(exc), file=sys.stderr)
+        return 2
     output_dir = Path(args.output_dir)
     report_path = write_report(output_dir, input_paths, final_report, manifests=all_manifests)
+    statistics_path = report_path.with_name(report_path.stem + '.statistics.json')
+    statistics_path.write_text(json.dumps(deterministic_statistics, ensure_ascii=False, indent=2), encoding='utf-8')
     appendix_path = write_evidence_appendix(
         output_dir, input_paths, per_file_tables, per_file_chunks, manifests=all_manifests,
     )

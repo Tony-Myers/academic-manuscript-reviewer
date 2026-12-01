@@ -230,10 +230,11 @@ The same applies to correlations and regression analyses that use per-kilogram v
   checked: 2026-11-14, Crossref
 - cite: Atkinson, G., & Batterham, A. M. (2012). The use of ratios and percentage changes in sports medicine: Time for a rethink? International Journal of Sports Medicine, 33(7), 505–506.
   doi: 10.1055/s-0032-1316355
+  url: https://pubmed.ncbi.nlm.nih.gov/22760546/
   supports: The problems created by ratios and percentage changes in sports medicine research.
   short: problems with ratios and percentage changes in sports medicine
   type: Journal article
-  checked: 2026-11-14, Crossref
+  checked: 2026-11-14, Crossref; bibliographic identity confirmed against PubMed PMID 22760546 on 2026-12-01 (not full-text availability or claim support)
 ```
 
 ## What should be reported?
@@ -366,6 +367,7 @@ Checked sources for this topic. A section with its own list shows that list inst
   checked: 2026-11-14, Crossref
 - cite: Atkinson, G., & Batterham, A. M. (2012). The use of ratios and percentage changes in sports medicine: Time for a rethink? International Journal of Sports Medicine, 33(7), 505–506.
   doi: 10.1055/s-0032-1316355
+  url: https://pubmed.ncbi.nlm.nih.gov/22760546/
   supports: Ratios and percentage changes in sports medicine.
   short: problems with ratios and percentage changes in sports medicine
   type: Journal article

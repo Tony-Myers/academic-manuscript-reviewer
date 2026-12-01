@@ -1,0 +1,3126 @@
+[
+  {
+    "url": "http://127.0.0.1:8081",
+    "locations": [
+      "docs/technical-guide.md:117"
+    ],
+    "status": "documented local/example address; not requested",
+    "http": null,
+    "final_url": null
+  },
+  {
+    "url": "http://127.0.0.1:8090",
+    "locations": [
+      "README.md:110",
+      "docs/technical-guide.md:92"
+    ],
+    "status": "documented local/example address; not requested",
+    "http": null,
+    "final_url": null
+  },
+  {
+    "url": "http://nrs.harvard.edu/urn-3:HUL.InstRepos:25143688",
+    "locations": [
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:409"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://dash.harvard.edu/handle/1/25143688"
+  },
+  {
+    "url": "http://nrs.harvard.edu/urn-3:HUL.InstRepos:3007645",
+    "locations": [
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:231"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://dash.harvard.edu/handle/1/3007645"
+  },
+  {
+    "url": "http://nrs.harvard.edu/urn-3:HUL.InstRepos:36874927",
+    "locations": [
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:377",
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:620"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://dash.harvard.edu/handle/1/36874927"
+  },
+  {
+    "url": "https://aaltodoc.aalto.fi/handle/123456789/38878",
+    "locations": [
+      "resources/reviewer_notes/Model Fit Information Criteria and R2.md:68"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://aaltodoc.aalto.fi/handle/123456789/38878"
+  },
+  {
+    "url": "https://arxiv.org/abs/1507.04544",
+    "locations": [
+      "resources/reviewer_notes/Bayesian Model Comparison and Predictive Performance.md:231",
+      "resources/reviewer_notes/Bayesian Model Comparison and Predictive Performance.md:81",
+      "resources/reviewer_notes/Dose-Response Coverage and Nonlinear Model Support.md:273",
+      "resources/reviewer_notes/Model Fit Information Criteria and R2.md:274"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://arxiv.org/abs/1507.04544"
+  },
+  {
+    "url": "https://creativecommons.org/licenses/by/4.0/",
+    "locations": [
+      "resources/reviewer_notes/LICENCE.md:68"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  {
+    "url": "https://doi.org/10.1001/jama.2012.87802",
+    "locations": [
+      "resources/reviewer_notes/Equivalence_Non-Inferiority_SESOI_and_Evidence_of_Negligible_Effects.md:752"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1001/jama.2018.6971",
+    "locations": [
+      "resources/reviewer_notes/Odds Ratios, Risk Ratios and Binary Outcomes.md:107",
+      "resources/reviewer_notes/Odds Ratios, Risk Ratios and Binary Outcomes.md:274"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1001/jama.2020.1267",
+    "locations": [
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:103",
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:132",
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:319"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1001/jama.2021.14075",
+    "locations": [
+      "resources/reviewer_notes/Mediation Analysis.md:223",
+      "resources/reviewer_notes/Mediation Analysis.md:333"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1001/jama.280.19.1690",
+    "locations": [
+      "resources/reviewer_notes/Odds Ratios, Risk Ratios and Binary Outcomes.md:244",
+      "resources/reviewer_notes/Odds Ratios, Risk Ratios and Binary Outcomes.md:45"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1001/jama.282.11.1061",
+    "locations": [
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:229",
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:388"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/(SICI)1097-0258(20000515)19:9<1141::AID-SIM479>3.0.CO;2-F",
+    "locations": [
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:204",
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:336"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/0470092602",
+    "locations": [
+      "resources/reviewer_notes/Bayesian Decision Rules and Posterior Interpretation.md:184",
+      "resources/reviewer_notes/Bayesian Decision Rules and Posterior Interpretation.md:332"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/0470854596",
+    "locations": [
+      "resources/reviewer_notes/Crossover Trials.md:115",
+      "resources/reviewer_notes/Crossover Trials.md:204",
+      "resources/reviewer_notes/Crossover Trials.md:25",
+      "resources/reviewer_notes/Crossover Trials.md:48",
+      "resources/reviewer_notes/Crossover Trials.md:71",
+      "resources/reviewer_notes/Crossover Trials.md:86"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/9780470316696",
+    "locations": [
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:183",
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:298",
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:626"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/9781119482260",
+    "locations": [
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:617"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/ajpa.1330910404",
+    "locations": [
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:338",
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:39"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/ajpa.20356",
+    "locations": [
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:168",
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:314"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/bimj.201700067",
+    "locations": [
+      "resources/reviewer_notes/Multicollinearity, Variable Selection and Overfitting.md:126",
+      "resources/reviewer_notes/Multicollinearity, Variable Selection and Overfitting.md:153",
+      "resources/reviewer_notes/Multicollinearity, Variable Selection and Overfitting.md:172",
+      "resources/reviewer_notes/Multicollinearity, Variable Selection and Overfitting.md:307"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/bimj.201900297",
+    "locations": [
+      "resources/reviewer_notes/Odds Ratios, Risk Ratios and Binary Outcomes.md:101",
+      "resources/reviewer_notes/Odds Ratios, Risk Ratios and Binary Outcomes.md:268"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/ejsp.2023",
+    "locations": [
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:191",
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:352"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/jrsm.1037",
+    "locations": [
+      "resources/reviewer_notes/Network Meta-Analysis Assumptions and Consistency.md:251",
+      "resources/reviewer_notes/Network Meta-Analysis Assumptions and Consistency.md:41"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/jrsm.1044",
+    "locations": [
+      "resources/reviewer_notes/Network Meta-Analysis Assumptions and Consistency.md:263",
+      "resources/reviewer_notes/Network Meta-Analysis Assumptions and Consistency.md:77"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/jrsm.1164",
+    "locations": [
+      "resources/reviewer_notes/Between Study Heterogeneity and Priors on Tau.md:298",
+      "resources/reviewer_notes/Between Study Heterogeneity and Priors on Tau.md:73"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/jrsm.1230",
+    "locations": [
+      "resources/reviewer_notes/Between Study Heterogeneity and Priors on Tau.md:292",
+      "resources/reviewer_notes/Between Study Heterogeneity and Priors on Tau.md:45"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/jrsm.1475",
+    "locations": [
+      "resources/reviewer_notes/Between Study Heterogeneity and Priors on Tau.md:127",
+      "resources/reviewer_notes/Between Study Heterogeneity and Priors on Tau.md:328"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/pst.175",
+    "locations": [
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:222",
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:364"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/sim.1047",
+    "locations": [
+      "resources/reviewer_notes/Odds Ratios, Risk Ratios and Binary Outcomes.md:170",
+      "resources/reviewer_notes/Odds Ratios, Risk Ratios and Binary Outcomes.md:298"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/sim.1186",
+    "locations": [
+      "resources/reviewer_notes/Between Study Heterogeneity and Priors on Tau.md:286",
+      "resources/reviewer_notes/Between Study Heterogeneity and Priors on Tau.md:39"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/sim.2256",
+    "locations": [
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:116",
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:300"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/sim.2331",
+    "locations": [
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:286",
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:42",
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:65"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/sim.2682",
+    "locations": [
+      "resources/reviewer_notes/Baseline Balance and Covariate Adjustment in Randomised Trials.md:149",
+      "resources/reviewer_notes/Baseline Balance and Covariate Adjustment in Randomised Trials.md:268",
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:204",
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:328"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/sim.3561",
+    "locations": [
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:282",
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:33",
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:50"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/sim.3767",
+    "locations": [
+      "resources/reviewer_notes/Network Meta-Analysis Assumptions and Consistency.md:257",
+      "resources/reviewer_notes/Network Meta-Analysis Assumptions and Consistency.md:71"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/sim.3944",
+    "locations": [
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:86"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/sim.4067",
+    "locations": [
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:217",
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:260",
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:635"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/sim.4780081202",
+    "locations": [
+      "resources/reviewer_notes/Crossover Trials.md:109",
+      "resources/reviewer_notes/Crossover Trials.md:216"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/sim.4780131703",
+    "locations": [
+      "resources/reviewer_notes/Baseline Balance and Covariate Adjustment in Randomised Trials.md:112",
+      "resources/reviewer_notes/Baseline Balance and Covariate Adjustment in Randomised Trials.md:232",
+      "resources/reviewer_notes/Baseline Balance and Covariate Adjustment in Randomised Trials.md:40"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/sim.4780140810",
+    "locations": [
+      "resources/reviewer_notes/Transformations and Backtransformations.md:123",
+      "resources/reviewer_notes/Transformations and Backtransformations.md:315"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/sim.5686",
+    "locations": [
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:353"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/sim.5990",
+    "locations": [
+      "resources/reviewer_notes/Multiple Testing, Multiplicity and Selective Reporting.md:1201",
+      "resources/reviewer_notes/Multiple Testing, Multiplicity and Selective Reporting.md:588"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/sim.6381",
+    "locations": [
+      "resources/reviewer_notes/Between Study Heterogeneity and Priors on Tau.md:133",
+      "resources/reviewer_notes/Between Study Heterogeneity and Priors on Tau.md:334"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1002/sim.8569",
+    "locations": [
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:352",
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:491"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1007/978-1-4612-1694-0_16",
+    "locations": [
+      "resources/reviewer_notes/Model Fit Information Criteria and R2.md:137"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://link.springer.com/10.1007/978-1-4612-1694-0_16"
+  },
+  {
+    "url": "https://doi.org/10.1007/978-1-4757-4286-2",
+    "locations": [
+      "resources/reviewer_notes/Bayesian Decision Rules and Posterior Interpretation.md:207",
+      "resources/reviewer_notes/Bayesian Decision Rules and Posterior Interpretation.md:324"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://link.springer.com/10.1007/978-1-4757-4286-2"
+  },
+  {
+    "url": "https://doi.org/10.1007/978-3-319-19425-7",
+    "locations": [
+      "resources/reviewer_notes/Choosing Statistical Distributions.md:363",
+      "resources/reviewer_notes/Dose-Response Coverage and Nonlinear Model Support.md:262",
+      "resources/reviewer_notes/Dose-Response Coverage and Nonlinear Model Support.md:93",
+      "resources/reviewer_notes/Multicollinearity, Variable Selection and Overfitting.md:132",
+      "resources/reviewer_notes/Multicollinearity, Variable Selection and Overfitting.md:178",
+      "resources/reviewer_notes/Multicollinearity, Variable Selection and Overfitting.md:199",
+      "resources/reviewer_notes/Multicollinearity, Variable Selection and Overfitting.md:239",
+      "resources/reviewer_notes/Multicollinearity, Variable Selection and Overfitting.md:301",
+      "resources/reviewer_notes/Multicollinearity, Variable Selection and Overfitting.md:33",
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:187",
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:125",
+      "resources/reviewer_notes/Regression Assumptions and Residual Diagnostics.md:402"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://link.springer.com/10.1007/978-3-319-19425-7"
+  },
+  {
+    "url": "https://doi.org/10.1007/BF00705066",
+    "locations": [
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:114",
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:151",
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:302",
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:56"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://link.springer.com/10.1007/BF00705066"
+  },
+  {
+    "url": "https://doi.org/10.1007/BF01068419",
+    "locations": [
+      "resources/reviewer_notes/Equivalence_Non-Inferiority_SESOI_and_Evidence_of_Negligible_Effects.md:746"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://link.springer.com/10.1007/BF01068419"
+  },
+  {
+    "url": "https://doi.org/10.1007/BF01908075",
+    "locations": [
+      "resources/reviewer_notes/Distribution Shape, Normality and Modality.md:205",
+      "resources/reviewer_notes/Distribution Shape, Normality and Modality.md:278"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://link.springer.com/10.1007/BF01908075"
+  },
+  {
+    "url": "https://doi.org/10.1007/s10459-010-9222-y",
+    "locations": [
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:141",
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:306"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://link.springer.com/10.1007/s10459-010-9222-y"
+  },
+  {
+    "url": "https://doi.org/10.1007/s10654-016-0149-3",
+    "locations": [
+      "resources/reviewer_notes/Interpreting p-values and Non-significant Results.md:184",
+      "resources/reviewer_notes/Interpreting p-values and Non-significant Results.md:319",
+      "resources/reviewer_notes/Interpreting p-values and Non-significant Results.md:338",
+      "resources/reviewer_notes/Statistical Evidence, Hypothesis Tests and Comparisons.md:130",
+      "resources/reviewer_notes/Statistical Evidence, Hypothesis Tests and Comparisons.md:649"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://link.springer.com/10.1007/s10654-016-0149-3"
+  },
+  {
+    "url": "https://doi.org/10.1007/s11121-007-0070-9",
+    "locations": [
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:277",
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:307"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://link.springer.com/10.1007/s11121-007-0070-9"
+  },
+  {
+    "url": "https://doi.org/10.1007/s11135-006-9018-6",
+    "locations": [
+      "resources/reviewer_notes/Multicollinearity, Variable Selection and Overfitting.md:27",
+      "resources/reviewer_notes/Multicollinearity, Variable Selection and Overfitting.md:337",
+      "resources/reviewer_notes/Multicollinearity, Variable Selection and Overfitting.md:50",
+      "resources/reviewer_notes/Multicollinearity, Variable Selection and Overfitting.md:70"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://link.springer.com/10.1007/s11135-006-9018-6"
+  },
+  {
+    "url": "https://doi.org/10.1007/s11222-013-9416-2",
+    "locations": [
+      "resources/reviewer_notes/Bayesian Model Comparison and Predictive Performance.md:235",
+      "resources/reviewer_notes/Model Fit Information Criteria and R2.md:261",
+      "resources/reviewer_notes/Model Fit Information Criteria and R2.md:436"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://link.springer.com/10.1007/s11222-013-9416-2"
+  },
+  {
+    "url": "https://doi.org/10.1007/s11222-016-9696-4",
+    "locations": [
+      "resources/reviewer_notes/Bayesian Model Comparison and Predictive Performance.md:226",
+      "resources/reviewer_notes/Bayesian Model Comparison and Predictive Performance.md:76",
+      "resources/reviewer_notes/Dose-Response Coverage and Nonlinear Model Support.md:268",
+      "resources/reviewer_notes/Model Fit Information Criteria and R2.md:269"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://link.springer.com/10.1007/s11222-016-9696-4"
+  },
+  {
+    "url": "https://doi.org/10.1007/s11229-021-03276-4",
+    "locations": [
+      "resources/reviewer_notes/Multiple Testing, Multiplicity and Selective Reporting.md:1213",
+      "resources/reviewer_notes/Multiple Testing, Multiplicity and Selective Reporting.md:553"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://link.springer.com/10.1007/s11229-021-03276-4"
+  },
+  {
+    "url": "https://doi.org/10.1007/s40279-016-0655-1",
+    "locations": [
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:145",
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:362"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://link.springer.com/10.1007/s40279-016-0655-1"
+  },
+  {
+    "url": "https://doi.org/10.1016/0895-4356(95)00048-8",
+    "locations": [
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:231",
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:367"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://linkinghub.elsevier.com/retrieve/pii/0895435695000488"
+  },
+  {
+    "url": "https://doi.org/10.1016/0895-4356(96)00025-X",
+    "locations": [
+      "resources/reviewer_notes/Multicollinearity, Variable Selection and Overfitting.md:147",
+      "resources/reviewer_notes/Multicollinearity, Variable Selection and Overfitting.md:319"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://linkinghub.elsevier.com/retrieve/pii/089543569600025X"
+  },
+  {
+    "url": "https://doi.org/10.1016/S0140-6736(02)08594-X",
+    "locations": [
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:237",
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:307",
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:49"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S014067360208594X"
+  },
+  {
+    "url": "https://doi.org/10.1016/S0140-6736(86)90837-8",
+    "locations": [
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:164",
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:319",
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:48"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0140673686908378"
+  },
+  {
+    "url": "https://doi.org/10.1016/S0167-6296(01)00086-8",
+    "locations": [
+      "resources/reviewer_notes/Choosing Statistical Distributions.md:351",
+      "resources/reviewer_notes/Choosing Statistical Distributions.md:77",
+      "resources/reviewer_notes/Transformations and Backtransformations.md:100",
+      "resources/reviewer_notes/Transformations and Backtransformations.md:197",
+      "resources/reviewer_notes/Transformations and Backtransformations.md:327"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0167629601000868"
+  },
+  {
+    "url": "https://doi.org/10.1016/S0895-4356(00)00314-0",
+    "locations": [
+      "resources/reviewer_notes/Multiple Testing, Multiplicity and Selective Reporting.md:1189",
+      "resources/reviewer_notes/Multiple Testing, Multiplicity and Selective Reporting.md:547"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0895435600003140"
+  },
+  {
+    "url": "https://doi.org/10.1016/S0895-4356(96)00236-3",
+    "locations": [
+      "resources/reviewer_notes/Odds Ratios, Risk Ratios and Binary Outcomes.md:176",
+      "resources/reviewer_notes/Odds Ratios, Risk Ratios and Binary Outcomes.md:304"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0895435696002363"
+  },
+  {
+    "url": "https://doi.org/10.1016/S0895-4356(99)00103-1",
+    "locations": [
+      "resources/reviewer_notes/Multicollinearity, Variable Selection and Overfitting.md:120",
+      "resources/reviewer_notes/Multicollinearity, Variable Selection and Overfitting.md:313"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0895435699001031"
+  },
+  {
+    "url": "https://doi.org/10.1016/S1095-6433(98)10170-8",
+    "locations": [
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:191",
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:344"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S1095643398101708"
+  },
+  {
+    "url": "https://doi.org/10.1016/j.csda.2006.11.025",
+    "locations": [
+      "resources/reviewer_notes/Distribution Shape, Normality and Modality.md:197"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0167947306004622"
+  },
+  {
+    "url": "https://doi.org/10.1016/j.jclinepi.2006.01.009",
+    "locations": [
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:225"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0895435606000606"
+  },
+  {
+    "url": "https://doi.org/10.1016/j.jclinepi.2007.11.010",
+    "locations": [
+      "resources/reviewer_notes/Publication Bias and Small-Study Effects in Meta-Analysis.md:277",
+      "resources/reviewer_notes/Publication Bias and Small-Study Effects in Meta-Analysis.md:81",
+      "resources/reviewer_notes/Publication Bias and Small-Study Effects in Meta-Analysis.md:96"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0895435607004350"
+  },
+  {
+    "url": "https://doi.org/10.1016/j.jclinepi.2010.03.002",
+    "locations": [
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:243",
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:25",
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:367"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0895435610000971"
+  },
+  {
+    "url": "https://doi.org/10.1016/j.jclinepi.2010.03.016",
+    "locations": [
+      "resources/reviewer_notes/Network Meta-Analysis Assumptions and Consistency.md:139",
+      "resources/reviewer_notes/Network Meta-Analysis Assumptions and Consistency.md:277"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0895435610001691"
+  },
+  {
+    "url": "https://doi.org/10.1016/j.jclinepi.2015.04.005",
+    "locations": [
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:119",
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:346"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0895435615001754"
+  },
+  {
+    "url": "https://doi.org/10.1016/j.jclinepi.2017.12.006",
+    "locations": [
+      "resources/reviewer_notes/Regression Assumptions and Residual Diagnostics.md:364",
+      "resources/reviewer_notes/Regression Assumptions and Residual Diagnostics.md:48"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0895435617304857"
+  },
+  {
+    "url": "https://doi.org/10.1016/j.jcm.2016.02.012",
+    "locations": [
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:355",
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:80"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1016/j.jesp.2017.09.004",
+    "locations": [
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:340",
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:83"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S002210311630230X"
+  },
+  {
+    "url": "https://doi.org/10.1016/j.jesp.2018.08.009",
+    "locations": [
+      "resources/reviewer_notes/Choosing Statistical Distributions.md:220",
+      "resources/reviewer_notes/Choosing Statistical Distributions.md:369",
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:147",
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:312"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0022103117307746"
+  },
+  {
+    "url": "https://doi.org/10.1016/j.jesp.2021.104159",
+    "locations": [
+      "resources/reviewer_notes/Equivalence_Non-Inferiority_SESOI_and_Evidence_of_Negligible_Effects.md:758"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0022103121000627"
+  },
+  {
+    "url": "https://doi.org/10.1016/j.jml.2012.11.001",
+    "locations": [
+      "resources/reviewer_notes/Repeated Measures, Clustering and the Unit of Analysis.md:175",
+      "resources/reviewer_notes/Repeated Measures, Clustering and the Unit of Analysis.md:478"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0749596X12001180"
+  },
+  {
+    "url": "https://doi.org/10.1016/j.jml.2017.01.001",
+    "locations": [
+      "resources/reviewer_notes/Repeated Measures, Clustering and the Unit of Analysis.md:181",
+      "resources/reviewer_notes/Repeated Measures, Clustering and the Unit of Analysis.md:484"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0749596X17300013"
+  },
+  {
+    "url": "https://doi.org/10.1016/j.jtbi.2008.10.016",
+    "locations": [
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:203",
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:350"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0022519308005468"
+  },
+  {
+    "url": "https://doi.org/10.1016/j.jtho.2020.10.010",
+    "locations": [
+      "resources/reviewer_notes/Reviewing Bayesian studies Lee Yin.md:234"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S1556086420308182"
+  },
+  {
+    "url": "https://doi.org/10.1017/CBO9780511803161",
+    "locations": [
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:589"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://www.cambridge.org/core/books/causality/B0046844FAE10CBF274D4ACBDAEB5F5B"
+  },
+  {
+    "url": "https://doi.org/10.1037/0022-3514.51.6.1173",
+    "locations": [
+      "resources/reviewer_notes/Mediation Analysis.md:28",
+      "resources/reviewer_notes/Mediation Analysis.md:309",
+      "resources/reviewer_notes/Mediation Analysis.md:65"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1037/0033-2909.86.2.420",
+    "locations": [
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:349",
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:74"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1037/1082-989X.11.1.54",
+    "locations": [
+      "resources/reviewer_notes/Choosing Statistical Distributions.md:180",
+      "resources/reviewer_notes/Choosing Statistical Distributions.md:357"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1037/1082-989X.12.1.23",
+    "locations": [
+      "resources/reviewer_notes/Mediation Analysis.md:134",
+      "resources/reviewer_notes/Mediation Analysis.md:303"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1037/1082-989X.6.4.330",
+    "locations": [
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:233",
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:389"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1037/1082-989X.7.1.105",
+    "locations": [
+      "resources/reviewer_notes/Effect Sizes Standardised Mean Differences and Practical Importance.md:141",
+      "resources/reviewer_notes/Effect Sizes Standardised Mean Differences and Practical Importance.md:470"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1037/1082-989X.7.1.19",
+    "locations": [
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:280",
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:36"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1037/a0018933",
+    "locations": [
+      "resources/reviewer_notes/Mediation Analysis.md:111",
+      "resources/reviewer_notes/Mediation Analysis.md:297"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1037/a0020761",
+    "locations": [
+      "resources/reviewer_notes/Mediation Analysis.md:117",
+      "resources/reviewer_notes/Mediation Analysis.md:195",
+      "resources/reviewer_notes/Mediation Analysis.md:285"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1037/a0024377",
+    "locations": [
+      "resources/reviewer_notes/Equivalence_Non-Inferiority_SESOI_and_Evidence_of_Negligible_Effects.md:764"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1038/d41586-019-00857-9",
+    "locations": [
+      "resources/reviewer_notes/Interpreting p-values and Non-significant Results.md:327"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://www.nature.com/articles/d41586-019-00857-9"
+  },
+  {
+    "url": "https://doi.org/10.1038/nrn3475",
+    "locations": [
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:139",
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:334",
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:95"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://www.nature.com/articles/nrn3475"
+  },
+  {
+    "url": "https://doi.org/10.1038/s41562-018-0311-x",
+    "locations": [
+      "resources/reviewer_notes/Equivalence_Non-Inferiority_SESOI_and_Evidence_of_Negligible_Effects.md:786",
+      "resources/reviewer_notes/Interpreting p-values and Non-significant Results.md:153",
+      "resources/reviewer_notes/Statistical Evidence, Hypothesis Tests and Comparisons.md:229",
+      "resources/reviewer_notes/Statistical Evidence, Hypothesis Tests and Comparisons.md:663"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://www.nature.com/articles/s41562-018-0311-x"
+  },
+  {
+    "url": "https://doi.org/10.1038/s41562-021-01177-7",
+    "locations": [
+      "resources/reviewer_notes/Bayesian Computation Convergence and Diagnostics.md:270",
+      "resources/reviewer_notes/Bayesian Computation Convergence and Diagnostics.md:293",
+      "resources/reviewer_notes/Bayesian Decision Rules and Posterior Interpretation.md:299",
+      "resources/reviewer_notes/Bayesian Decision Rules and Posterior Interpretation.md:343",
+      "resources/reviewer_notes/Bayesian Model Comparison and Predictive Performance.md:255",
+      "resources/reviewer_notes/Bayesian Model Comparison and Predictive Performance.md:266",
+      "resources/reviewer_notes/Key reporting points for the BARG.md:25",
+      "resources/reviewer_notes/Key reporting points for the BARG.md:36"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://www.nature.com/articles/s41562-021-01177-7"
+  },
+  {
+    "url": "https://doi.org/10.1038/sj.bjc.6601118",
+    "locations": [
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:28",
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:295",
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:55",
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:72"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://www.nature.com/articles/6601118"
+  },
+  {
+    "url": "https://doi.org/10.1038/sj.bjc.6601120",
+    "locations": [
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:126",
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:301"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://www.nature.com/articles/6601120"
+  },
+  {
+    "url": "https://doi.org/10.1055/s-0032-1316355",
+    "locations": [
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:232",
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:368"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 404,
+    "final_url": null,
+    "bibliographic_identity": "confirmed against NCBI PubMed record PMID 22760546 on 2026-12-01",
+    "alternative_bibliographic_url": "https://pubmed.ncbi.nlm.nih.gov/22760546/",
+    "retrieval_note": "Previously observed DOI endpoint HTTP 404 retained; endpoint not re-audited in final task. Not evidence of invalid identity.",
+    "full_text_availability": "not established",
+    "evidential_support": "not assessed"
+  },
+  {
+    "url": "https://doi.org/10.1056/NEJMsm1605385",
+    "locations": [
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:659"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1056/NEJMsr1203730",
+    "locations": [
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:360",
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:431",
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:483",
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:643"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1080/00031305.1985.10479448",
+    "locations": [
+      "resources/reviewer_notes/Model Fit Information Criteria and R2.md:36"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1080/00031305.1996.10474359",
+    "locations": [
+      "resources/reviewer_notes/Bayesian Decision Rules and Posterior Interpretation.md:59"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1080/00031305.2000.10474549",
+    "locations": [
+      "resources/reviewer_notes/Regression Assumptions and Residual Diagnostics.md:225",
+      "resources/reviewer_notes/Regression Assumptions and Residual Diagnostics.md:384"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1080/00031305.2016.1154108",
+    "locations": [
+      "resources/reviewer_notes/Interpreting p-values and Non-significant Results.md:311",
+      "resources/reviewer_notes/Interpreting p-values and Non-significant Results.md:338",
+      "resources/reviewer_notes/Statistical Evidence, Hypothesis Tests and Comparisons.md:122",
+      "resources/reviewer_notes/Statistical Evidence, Hypothesis Tests and Comparisons.md:641"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1080/00031305.2017.1305291",
+    "locations": [
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:122",
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:27",
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:276"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1080/00031305.2018.1549100",
+    "locations": [
+      "resources/reviewer_notes/Model Fit Information Criteria and R2.md:63"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1080/00401706.1977.10489493",
+    "locations": [
+      "resources/reviewer_notes/Regression Assumptions and Residual Diagnostics.md:163",
+      "resources/reviewer_notes/Regression Assumptions and Residual Diagnostics.md:390"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1080/01621459.1983.10478017",
+    "locations": [
+      "resources/reviewer_notes/Transformations and Backtransformations.md:321",
+      "resources/reviewer_notes/Transformations and Backtransformations.md:348",
+      "resources/reviewer_notes/Transformations and Backtransformations.md:94"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1080/01621459.1988.10478722",
+    "locations": [
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:137"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1080/01621459.1995.10476572",
+    "locations": [
+      "resources/reviewer_notes/Model Fit Information Criteria and R2.md:193",
+      "resources/reviewer_notes/Model Fit Information Criteria and R2.md:355",
+      "resources/reviewer_notes/Model Fit Information Criteria and R2.md:444"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1080/01621459.1999.10474144",
+    "locations": [
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:170",
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:343"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1080/01621459.2017.1319839",
+    "locations": [
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:164",
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:199",
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:607"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1080/02640414.2020.1776002",
+    "locations": [
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:162",
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:247",
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:346",
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:62"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1080/19345747.2011.618213",
+    "locations": [
+      "resources/reviewer_notes/Multiple Testing, Multiplicity and Selective Reporting.md:1225",
+      "resources/reviewer_notes/Multiple Testing, Multiplicity and Selective Reporting.md:842"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1086/651257",
+    "locations": [
+      "resources/reviewer_notes/Mediation Analysis.md:315",
+      "resources/reviewer_notes/Mediation Analysis.md:53"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1093/aje/kwh090",
+    "locations": [
+      "resources/reviewer_notes/Odds Ratios, Risk Ratios and Binary Outcomes.md:256",
+      "resources/reviewer_notes/Odds Ratios, Risk Ratios and Binary Outcomes.md:68"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1093/aje/kwm324",
+    "locations": [
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:187",
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:349"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1093/aje/kwr265",
+    "locations": [
+      "resources/reviewer_notes/Dose-Response Coverage and Nonlinear Model Support.md:250",
+      "resources/reviewer_notes/Dose-Response Coverage and Nonlinear Model Support.md:87"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1093/aje/kwr352",
+    "locations": [
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:326"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1093/aje/kws412",
+    "locations": [
+      "resources/reviewer_notes/Multicollinearity, Variable Selection and Overfitting.md:343",
+      "resources/reviewer_notes/Multicollinearity, Variable Selection and Overfitting.md:99"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1093/biomet/52.3-4.591",
+    "locations": [
+      "resources/reviewer_notes/Distribution Shape, Normality and Modality.md:254",
+      "resources/reviewer_notes/Distribution Shape, Normality and Modality.md:38"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1093/biomet/63.3.581",
+    "locations": [
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:121"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1093/biomet/73.1.13",
+    "locations": [
+      "resources/reviewer_notes/Repeated Measures, Clustering and the Unit of Analysis.md:203",
+      "resources/reviewer_notes/Repeated Measures, Clustering and the Unit of Analysis.md:490"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1093/biomet/76.2.297",
+    "locations": [
+      "resources/reviewer_notes/Model Fit Information Criteria and R2.md:164"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1093/biomet/78.3.691",
+    "locations": [
+      "resources/reviewer_notes/Model Fit Information Criteria and R2.md:108"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1093/biomet/81.3.515",
+    "locations": [
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:120",
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:325"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1093/biomet/asn055",
+    "locations": [
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:226"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1093/biostatistics/kxm049",
+    "locations": [
+      "resources/reviewer_notes/Model Fit Information Criteria and R2.md:253"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1093/ije/dyaa213",
+    "locations": [
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:252",
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:279"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1093/ije/dyh299",
+    "locations": [
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:141",
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:158",
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:173",
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:310"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1093/ije/dyr218",
+    "locations": [
+      "resources/reviewer_notes/Odds Ratios, Risk Ratios and Binary Outcomes.md:147",
+      "resources/reviewer_notes/Odds Ratios, Risk Ratios and Binary Outcomes.md:286"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1093/ije/dyt127",
+    "locations": [
+      "resources/reviewer_notes/Mediation Analysis.md:178",
+      "resources/reviewer_notes/Mediation Analysis.md:291",
+      "resources/reviewer_notes/Mediation Analysis.md:94"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1093/ije/dyw341",
+    "locations": [
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:271"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1093/ije/dyz032",
+    "locations": [
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:326",
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:651",
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:78"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1093/oxfordjournals.aje.a114593",
+    "locations": [
+      "resources/reviewer_notes/Odds Ratios, Risk Ratios and Binary Outcomes.md:130",
+      "resources/reviewer_notes/Odds Ratios, Risk Ratios and Binary Outcomes.md:238",
+      "resources/reviewer_notes/Odds Ratios, Risk Ratios and Binary Outcomes.md:30"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1093/oxfordjournals.aje.a116237",
+    "locations": [
+      "resources/reviewer_notes/Dose-Response Coverage and Nonlinear Model Support.md:244"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1097/00001648-199001000-00010",
+    "locations": [
+      "resources/reviewer_notes/Multiple Testing, Multiplicity and Selective Reporting.md:1207",
+      "resources/reviewer_notes/Multiple Testing, Multiplicity and Selective Reporting.md:559"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://www.ovid.com/jnls/epidem/abstract/00001648-199001000-00010~no-adjustments-are-needed-for-multiple-comparisons?redirectionsource=fulltextview"
+  },
+  {
+    "url": "https://doi.org/10.1097/00001648-199901000-00008",
+    "locations": [
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:244"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://www.ovid.com/jnls/epidem/abstract/00001648-199901000-00008~causal-diagrams-for-epidemiologic-research?redirectionsource=fulltextview"
+  },
+  {
+    "url": "https://doi.org/10.1097/00001648-200009000-00011",
+    "locations": [
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:345"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://www.ovid.com/jnls/epidem/abstract/00001648-200009000-00011~marginal-structural-models-and-causal-inference-in?redirectionsource=fulltextview"
+  },
+  {
+    "url": "https://doi.org/10.1097/00005768-199602000-00016",
+    "locations": [
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:226",
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:320"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://www.ovid.com/jnls/acsm-msse/abstract/00005768-199602000-00016~scaling-peak-vo2-for-differences-in-body-size?redirectionsource=fulltextview"
+  },
+  {
+    "url": "https://doi.org/10.1097/00006842-200405000-00021",
+    "locations": [
+      "resources/reviewer_notes/Multicollinearity, Variable Selection and Overfitting.md:193",
+      "resources/reviewer_notes/Multicollinearity, Variable Selection and Overfitting.md:222",
+      "resources/reviewer_notes/Multicollinearity, Variable Selection and Overfitting.md:325"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1097/EDE.0b013e3181a819a1",
+    "locations": [
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:309"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1097/EDE.0b013e3181c1ea43",
+    "locations": [
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:313",
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:78",
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:97"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://www.ovid.com/jnls/epidem/fulltext/10.1097/ede.0b013e3181c1ea43~the-hazards-of-hazard-ratios"
+  },
+  {
+    "url": "https://doi.org/10.1097/EDE.0b013e3181c30fb2",
+    "locations": [
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:102",
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:328",
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:56",
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:79"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1097/EDE.0b013e3181d61eeb",
+    "locations": [
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:404"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://www.ovid.com/jnls/epidem/fulltext/10.1097/ede.0b013e3181d61eeb~negative-controls-a-tool-for-detecting-confounding-and-bias"
+  },
+  {
+    "url": "https://doi.org/10.1111/1467-9868.00353",
+    "locations": [
+      "resources/reviewer_notes/Dose-Response Coverage and Nonlinear Model Support.md:277",
+      "resources/reviewer_notes/Model Fit Information Criteria and R2.md:231"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1111/j.0006-341X.2000.00455.x",
+    "locations": [
+      "resources/reviewer_notes/Publication Bias and Small-Study Effects in Meta-Analysis.md:154",
+      "resources/reviewer_notes/Publication Bias and Small-Study Effects in Meta-Analysis.md:283"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1111/j.1467-9280.2007.01882.x",
+    "locations": [
+      "resources/reviewer_notes/Mediation Analysis.md:157",
+      "resources/reviewer_notes/Mediation Analysis.md:327",
+      "resources/reviewer_notes/Mediation Analysis.md:59"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1111/j.1467-9868.2007.00640.x",
+    "locations": [
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:164"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1111/j.2041-210X.2010.00021.x",
+    "locations": [
+      "resources/reviewer_notes/Choosing Statistical Distributions.md:345",
+      "resources/reviewer_notes/Transformations and Backtransformations.md:140",
+      "resources/reviewer_notes/Transformations and Backtransformations.md:209",
+      "resources/reviewer_notes/Transformations and Backtransformations.md:339"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1111/j.2041-210x.2012.00261.x",
+    "locations": [
+      "resources/reviewer_notes/Model Fit Information Criteria and R2.md:84"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1111/j.2517-6161.1980.tb01109.x",
+    "locations": [
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:175",
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:324"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1111/j.2517-6161.1981.tb01155.x",
+    "locations": [
+      "resources/reviewer_notes/Distribution Shape, Normality and Modality.md:163"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1111/j.2517-6161.1995.tb02031.x",
+    "locations": [
+      "resources/reviewer_notes/Multiple Testing, Multiplicity and Selective Reporting.md:1195",
+      "resources/reviewer_notes/Multiple Testing, Multiplicity and Selective Reporting.md:249"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1111/rssb.12062",
+    "locations": [
+      "resources/reviewer_notes/Model Fit Information Criteria and R2.md:237"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1111/rssb.12348",
+    "locations": [
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:381"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1113/EP085070",
+    "locations": [
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:112",
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:298",
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:88"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1136/bjsports-2016-096256",
+    "locations": [
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:171",
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:364"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1136/bjsports-2018-099408",
+    "locations": [
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:210",
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:361"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1136/bmj-2023-078378",
+    "locations": [
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:256",
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:322",
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:41"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1136/bmj.308.6943.1552",
+    "locations": [
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:188",
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:370"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1136/bmj.309.6947.102",
+    "locations": [
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:194",
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:376"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1136/bmj.311.7003.485",
+    "locations": [
+      "resources/reviewer_notes/Distribution Shape, Normality and Modality.md:75",
+      "resources/reviewer_notes/Interpreting p-values and Non-significant Results.md:122",
+      "resources/reviewer_notes/Interpreting p-values and Non-significant Results.md:87"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1136/bmj.312.7038.1079",
+    "locations": [
+      "resources/reviewer_notes/Transformations and Backtransformations.md:117",
+      "resources/reviewer_notes/Transformations and Backtransformations.md:309",
+      "resources/reviewer_notes/Transformations and Backtransformations.md:88"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1136/bmj.315.7109.629",
+    "locations": [
+      "resources/reviewer_notes/Publication Bias and Small-Study Effects in Meta-Analysis.md:122",
+      "resources/reviewer_notes/Publication Bias and Small-Study Effects in Meta-Analysis.md:271",
+      "resources/reviewer_notes/Publication Bias and Small-Study Effects in Meta-Analysis.md:54"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1136/bmj.317.7168.1309",
+    "locations": [
+      "resources/reviewer_notes/Odds Ratios, Risk Ratios and Binary Outcomes.md:124",
+      "resources/reviewer_notes/Odds Ratios, Risk Ratios and Binary Outcomes.md:280"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1136/bmj.323.7321.1123",
+    "locations": [
+      "resources/reviewer_notes/Baseline Balance and Covariate Adjustment in Randomised Trials.md:143",
+      "resources/reviewer_notes/Baseline Balance and Covariate Adjustment in Randomised Trials.md:262",
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:192",
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:316"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1136/bmj.329.7472.966",
+    "locations": [
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:124",
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:292",
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:82"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1136/bmj.332.7549.1080",
+    "locations": [
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:274",
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:30",
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:59"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1136/bmj.b2393",
+    "locations": [
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:192"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1136/bmj.b5087",
+    "locations": [
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:193",
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:355"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1136/bmj.c2289",
+    "locations": [
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:263",
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:373"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1136/bmj.c869",
+    "locations": [
+      "resources/reviewer_notes/Baseline Balance and Covariate Adjustment in Randomised Trials.md:244",
+      "resources/reviewer_notes/Baseline Balance and Covariate Adjustment in Randomised Trials.md:52"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1136/bmj.d40",
+    "locations": [
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:38"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1136/bmj.d4002",
+    "locations": [
+      "resources/reviewer_notes/Publication Bias and Small-Study Effects in Meta-Analysis.md:116",
+      "resources/reviewer_notes/Publication Bias and Small-Study Effects in Meta-Analysis.md:137",
+      "resources/reviewer_notes/Publication Bias and Small-Study Effects in Meta-Analysis.md:212",
+      "resources/reviewer_notes/Publication Bias and Small-Study Effects in Meta-Analysis.md:265",
+      "resources/reviewer_notes/Publication Bias and Small-Study Effects in Meta-Analysis.md:27",
+      "resources/reviewer_notes/Publication Bias and Small-Study Effects in Meta-Analysis.md:48",
+      "resources/reviewer_notes/Publication Bias and Small-Study Effects in Meta-Analysis.md:75"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1136/bmj.d549",
+    "locations": [
+      "resources/reviewer_notes/Between Study Heterogeneity and Priors on Tau.md:188",
+      "resources/reviewer_notes/Between Study Heterogeneity and Priors on Tau.md:310"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1136/bmj.e5840",
+    "locations": [
+      "resources/reviewer_notes/Baseline Balance and Covariate Adjustment in Randomised Trials.md:256"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1136/bmj.h5527",
+    "locations": [
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:241",
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:400"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1136/bmj.i1981",
+    "locations": [
+      "resources/reviewer_notes/Odds Ratios, Risk Ratios and Binary Outcomes.md:164",
+      "resources/reviewer_notes/Odds Ratios, Risk Ratios and Binary Outcomes.md:292"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1136/bmj.l4378",
+    "locations": [
+      "resources/reviewer_notes/Crossover Trials.md:130",
+      "resources/reviewer_notes/Crossover Trials.md:151",
+      "resources/reviewer_notes/Crossover Trials.md:210",
+      "resources/reviewer_notes/Crossover Trials.md:31",
+      "resources/reviewer_notes/Crossover Trials.md:54",
+      "resources/reviewer_notes/Crossover Trials.md:92"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1136/bmj.m441",
+    "locations": [
+      "resources/reviewer_notes/Multicollinearity, Variable Selection and Overfitting.md:216",
+      "resources/reviewer_notes/Multicollinearity, Variable Selection and Overfitting.md:245",
+      "resources/reviewer_notes/Multicollinearity, Variable Selection and Overfitting.md:331",
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:131",
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:358"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1136/bmj.n71",
+    "locations": [
+      "resources/reviewer_notes/Publication Bias and Small-Study Effects in Meta-Analysis.md:197",
+      "resources/reviewer_notes/Publication Bias and Small-Study Effects in Meta-Analysis.md:295",
+      "resources/reviewer_notes/Publication Bias and Small-Study Effects in Meta-Analysis.md:33"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1136/bmjopen-2015-010247",
+    "locations": [
+      "resources/reviewer_notes/Between Study Heterogeneity and Priors on Tau.md:194",
+      "resources/reviewer_notes/Between Study Heterogeneity and Priors on Tau.md:316"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1146/annurev-publhealth-032315-021402",
+    "locations": [
+      "resources/reviewer_notes/Mediation Analysis.md:172",
+      "resources/reviewer_notes/Mediation Analysis.md:201",
+      "resources/reviewer_notes/Mediation Analysis.md:279",
+      "resources/reviewer_notes/Mediation Analysis.md:34",
+      "resources/reviewer_notes/Mediation Analysis.md:88"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1146/annurev-soc-071913-043455",
+    "locations": [
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:318"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1146/annurev.psych.59.103006.093735",
+    "locations": [
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:156",
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:314",
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:33"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1146/annurev.publhealth.23.100901.140546",
+    "locations": [
+      "resources/reviewer_notes/Distribution Shape, Normality and Modality.md:83",
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:79",
+      "resources/reviewer_notes/Regression Assumptions and Residual Diagnostics.md:370",
+      "resources/reviewer_notes/Regression Assumptions and Residual Diagnostics.md:54"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1152/advan.00053.2013",
+    "locations": [
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:326",
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:33",
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:97"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1152/jappl.1949.2.1.1",
+    "locations": [
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:27",
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:296",
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:62",
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:91"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1152/jappl.1995.79.3.1027",
+    "locations": [
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:120",
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:174",
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:197",
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:308",
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:68"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1152/japplphysiol.00714.2014",
+    "locations": [
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:118",
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:304",
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:94"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1161/CIRCULATIONAHA.115.017719",
+    "locations": [
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:164",
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:337"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1177/00031224211004187",
+    "locations": [
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:50",
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:71"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1177/001316446002000104",
+    "locations": [
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:237",
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:361"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1177/0049124104268644",
+    "locations": [
+      "resources/reviewer_notes/Model Fit Information Criteria and R2.md:145",
+      "resources/reviewer_notes/Model Fit Information Criteria and R2.md:201",
+      "resources/reviewer_notes/Model Fit Information Criteria and R2.md:299",
+      "resources/reviewer_notes/Model Fit Information Criteria and R2.md:318",
+      "resources/reviewer_notes/Model Fit Information Criteria and R2.md:428"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1177/0049124117747303",
+    "locations": [
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:268"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1177/00491241221099552",
+    "locations": [
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:301"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1177/0272989X06295361",
+    "locations": [
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:340",
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:96"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1177/0272989X12458724",
+    "locations": [
+      "resources/reviewer_notes/Model Fit Information Criteria and R2.md:278",
+      "resources/reviewer_notes/Network Meta-Analysis Assumptions and Consistency.md:269",
+      "resources/reviewer_notes/Network Meta-Analysis Assumptions and Consistency.md:83"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1177/0956797611417632",
+    "locations": [
+      "resources/reviewer_notes/Multiple Testing, Multiplicity and Selective Reporting.md:1219",
+      "resources/reviewer_notes/Multiple Testing, Multiplicity and Selective Reporting.md:377",
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:197"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1177/0962280210386207",
+    "locations": [
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:110",
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:218"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1177/0962280218773122",
+    "locations": [
+      "resources/reviewer_notes/Dose-Response Coverage and Nonlinear Model Support.md:256"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1177/1740774515602688",
+    "locations": [
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:422"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1177/1745691614551642",
+    "locations": [
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:133",
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:328"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1177/1948550617697177",
+    "locations": [
+      "resources/reviewer_notes/Equivalence_Non-Inferiority_SESOI_and_Evidence_of_Negligible_Effects.md:732"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1177/2515245918770963",
+    "locations": [
+      "resources/reviewer_notes/Equivalence_Non-Inferiority_SESOI_and_Evidence_of_Negligible_Effects.md:738",
+      "resources/reviewer_notes/Interpreting p-values and Non-significant Results.md:130",
+      "resources/reviewer_notes/Interpreting p-values and Non-significant Results.md:95"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1177/2515245918771304",
+    "locations": [
+      "resources/reviewer_notes/Bayesian Decision Rules and Posterior Interpretation.md:143",
+      "resources/reviewer_notes/Equivalence_Non-Inferiority_SESOI_and_Evidence_of_Negligible_Effects.md:778",
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:228"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1177/2515245918823199",
+    "locations": [
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:181",
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:330"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1177/2515245919847196",
+    "locations": [
+      "resources/reviewer_notes/Publication Bias and Small-Study Effects in Meta-Analysis.md:160",
+      "resources/reviewer_notes/Publication Bias and Small-Study Effects in Meta-Analysis.md:177",
+      "resources/reviewer_notes/Publication Bias and Small-Study Effects in Meta-Analysis.md:289"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1186/1471-2202-11-5",
+    "locations": [
+      "resources/reviewer_notes/Repeated Measures, Clustering and the Unit of Analysis.md:472",
+      "resources/reviewer_notes/Repeated Measures, Clustering and the Unit of Analysis.md:75"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://bmcneurosci.biomedcentral.com/articles/10.1186/1471-2202-11-5"
+  },
+  {
+    "url": "https://doi.org/10.1186/1471-2288-1-6",
+    "locations": [
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:198",
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:322"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://bmcmedresmethodol.biomedcentral.com/articles/10.1186/1471-2288-1-6"
+  },
+  {
+    "url": "https://doi.org/10.1186/1471-2288-12-78",
+    "locations": [
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:288",
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:98"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://bmcmedresmethodol.biomedcentral.com/articles/10.1186/1471-2288-12-78"
+  },
+  {
+    "url": "https://doi.org/10.1186/1471-2288-12-81",
+    "locations": [
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:294",
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:73"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://bmcmedresmethodol.biomedcentral.com/articles/10.1186/1471-2288-12-81"
+  },
+  {
+    "url": "https://doi.org/10.1186/1471-2288-13-152",
+    "locations": [
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:147",
+      "resources/reviewer_notes/Survival and Time-to-Event Analysis.md:331"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://bmcmedresmethodol.biomedcentral.com/articles/10.1186/1471-2288-13-152"
+  },
+  {
+    "url": "https://doi.org/10.1186/1471-2288-14-25",
+    "locations": [
+      "resources/reviewer_notes/Between Study Heterogeneity and Priors on Tau.md:304",
+      "resources/reviewer_notes/Between Study Heterogeneity and Priors on Tau.md:79"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://bmcmedresmethodol.biomedcentral.com/articles/10.1186/1471-2288-14-25"
+  },
+  {
+    "url": "https://doi.org/10.1186/1745-6215-15-139",
+    "locations": [
+      "resources/reviewer_notes/Baseline Balance and Covariate Adjustment in Randomised Trials.md:106",
+      "resources/reviewer_notes/Baseline Balance and Covariate Adjustment in Randomised Trials.md:250",
+      "resources/reviewer_notes/Baseline Balance and Covariate Adjustment in Randomised Trials.md:82"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://trialsjournal.biomedcentral.com/articles/10.1186/1745-6215-15-139"
+  },
+  {
+    "url": "https://doi.org/10.1186/s12916-019-1466-7",
+    "locations": [
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:334",
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:73"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://bmcmedicine.biomedcentral.com/articles/10.1186/s12916-019-1466-7"
+  },
+  {
+    "url": "https://doi.org/10.1186/s12966-015-0162-z",
+    "locations": [
+      "resources/reviewer_notes/Baseline Balance and Covariate Adjustment in Randomised Trials.md:238",
+      "resources/reviewer_notes/Baseline Balance and Covariate Adjustment in Randomised Trials.md:46"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://ijbnpa.biomedcentral.com/articles/10.1186/s12966-015-0162-z"
+  },
+  {
+    "url": "https://doi.org/10.1186/s13643-017-0473-z",
+    "locations": [
+      "resources/reviewer_notes/Network Meta-Analysis Assumptions and Consistency.md:151",
+      "resources/reviewer_notes/Network Meta-Analysis Assumptions and Consistency.md:289"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://systematicreviewsjournal.biomedcentral.com/articles/10.1186/s13643-017-0473-z"
+  },
+  {
+    "url": "https://doi.org/10.1191/096228099673819272",
+    "locations": [
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:170",
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:325"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1198/000313001300339897",
+    "locations": [
+      "resources/reviewer_notes/Interpreting p-values and Non-significant Results.md:209",
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:112",
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:320"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1198/00031300265",
+    "locations": [
+      "resources/reviewer_notes/Distribution Shape, Normality and Modality.md:128",
+      "resources/reviewer_notes/Distribution Shape, Normality and Modality.md:270"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1198/000313006X152649",
+    "locations": [
+      "resources/reviewer_notes/Dichotomisation, Responder Analyses and Regression to the Mean.md:219",
+      "resources/reviewer_notes/Statistical Evidence, Hypothesis Tests and Comparisons.md:280",
+      "resources/reviewer_notes/Statistical Evidence, Hypothesis Tests and Comparisons.md:657"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1198/tast.2009.08210",
+    "locations": [
+      "resources/reviewer_notes/Model Fit Information Criteria and R2.md:116"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1201/b10905-6",
+    "locations": [
+      "resources/reviewer_notes/HMC Gibbs Sampling and MCMC Algorithm Choice.md:252"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 503,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1201/b16018",
+    "locations": [
+      "resources/reviewer_notes/Bayesian Decision Rules and Posterior Interpretation.md:215",
+      "resources/reviewer_notes/Bayesian Decision Rules and Posterior Interpretation.md:315"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 503,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1207/s15327906mbr3901_4",
+    "locations": [
+      "resources/reviewer_notes/Mediation Analysis.md:151",
+      "resources/reviewer_notes/Mediation Analysis.md:321"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1214/06-BA117A",
+    "locations": [
+      "resources/reviewer_notes/Between Study Heterogeneity and Priors on Tau.md:139",
+      "resources/reviewer_notes/Between Study Heterogeneity and Priors on Tau.md:159",
+      "resources/reviewer_notes/Between Study Heterogeneity and Priors on Tau.md:322"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://projecteuclid.org/journals/bayesian-analysis/volume-1/issue-3/Prior-distributions-for-variance-parameters-in-hierarchical-models-comment-on/10.1214/06-BA117A.full"
+  },
+  {
+    "url": "https://doi.org/10.1214/06-BA122",
+    "locations": [
+      "resources/reviewer_notes/Model Fit Information Criteria and R2.md:245"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://projecteuclid.org/journals/bayesian-analysis/volume-1/issue-4/Deviance-information-criteria-for-missing-data-models/10.1214/06-BA122.full"
+  },
+  {
+    "url": "https://doi.org/10.1214/10-AOS792",
+    "locations": [
+      "resources/reviewer_notes/Multiple Testing, Multiplicity and Selective Reporting.md:1231",
+      "resources/reviewer_notes/Multiple Testing, Multiplicity and Selective Reporting.md:768"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://projecteuclid.org/journals/annals-of-statistics/volume-38/issue-5/Bayes-and-empirical-Bayes-multiplicity-adjustment-in-the-variable-selection/10.1214/10-AOS792.full"
+  },
+  {
+    "url": "https://doi.org/10.1214/13-STS415",
+    "locations": [
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:129"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://projecteuclid.org/journals/statistical-science/volume-28/issue-2/What-Is-Meant-by-Missing-at-Random/10.1214/13-STS415.full"
+  },
+  {
+    "url": "https://doi.org/10.1214/17-BA1091",
+    "locations": [
+      "resources/reviewer_notes/Bayesian Model Comparison and Predictive Performance.md:116",
+      "resources/reviewer_notes/Bayesian Model Comparison and Predictive Performance.md:249"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://projecteuclid.org/journals/bayesian-analysis/volume-13/issue-3/Using-Stacking-to-Average-Bayesian-Predictive-Distributions-with-Discussion/10.1214/17-BA1091.full"
+  },
+  {
+    "url": "https://doi.org/10.1214/18-AOS1709",
+    "locations": [
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:172"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://projecteuclid.org/journals/annals-of-statistics/volume-47/issue-2/Generalized-random-forests/10.1214/18-AOS1709.full"
+  },
+  {
+    "url": "https://doi.org/10.1214/20-BA1221",
+    "locations": [
+      "resources/reviewer_notes/Bayesian Computation Convergence and Diagnostics.md:258",
+      "resources/reviewer_notes/Bayesian Computation Convergence and Diagnostics.md:51",
+      "resources/reviewer_notes/Bayesian Computation Convergence and Diagnostics.md:82",
+      "resources/reviewer_notes/HMC Gibbs Sampling and MCMC Algorithm Choice.md:117",
+      "resources/reviewer_notes/HMC Gibbs Sampling and MCMC Algorithm Choice.md:246"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://projecteuclid.org/journals/bayesian-analysis/volume-16/issue-2/Rank-Normalization-Folding-and-Localization--An-Improved-R%CB%86-for/10.1214/20-BA1221.full"
+  },
+  {
+    "url": "https://doi.org/10.1214/25-BA1569",
+    "locations": [
+      "resources/reviewer_notes/Bayesian Model Comparison and Predictive Performance.md:110",
+      "resources/reviewer_notes/Bayesian Model Comparison and Predictive Performance.md:243"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://projecteuclid.org/journals/bayesian-analysis/volume--1/issue--1/Uncertainty-in-Bayesian-Leave-One-Out-Cross-Validation-Based-Model/10.1214/25-BA1569.full"
+  },
+  {
+    "url": "https://doi.org/10.1214/aos/1176344136",
+    "locations": [
+      "resources/reviewer_notes/Model Fit Information Criteria and R2.md:185"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://projecteuclid.org/journals/annals-of-statistics/volume-6/issue-2/Estimating-the-Dimension-of-a-Model/10.1214/aos/1176344136.full"
+  },
+  {
+    "url": "https://doi.org/10.1214/aos/1176346577",
+    "locations": [
+      "resources/reviewer_notes/Distribution Shape, Normality and Modality.md:155",
+      "resources/reviewer_notes/Distribution Shape, Normality and Modality.md:262",
+      "resources/reviewer_notes/Distribution Shape, Normality and Modality.md:46"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://projecteuclid.org/journals/annals-of-statistics/volume-13/issue-1/The-Dip-Test-of-Unimodality/10.1214/aos/1176346577.full"
+  },
+  {
+    "url": "https://doi.org/10.1214/ss/1009211805",
+    "locations": [
+      "resources/reviewer_notes/Odds Ratios, Risk Ratios and Binary Outcomes.md:262",
+      "resources/reviewer_notes/Odds Ratios, Risk Ratios and Binary Outcomes.md:95"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://projecteuclid.org/journals/statistical-science/volume-14/issue-1/Confounding-and-Collapsibility-in-Causal-Inference/10.1214/ss/1009211805.full"
+  },
+  {
+    "url": "https://doi.org/10.1214/ss/1177011136",
+    "locations": [
+      "resources/reviewer_notes/Bayesian Computation Convergence and Diagnostics.md:264",
+      "resources/reviewer_notes/Bayesian Computation Convergence and Diagnostics.md:57",
+      "resources/reviewer_notes/HMC Gibbs Sampling and MCMC Algorithm Choice.md:111",
+      "resources/reviewer_notes/HMC Gibbs Sampling and MCMC Algorithm Choice.md:240"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1249/MSS.0000000000000451",
+    "locations": [
+      "resources/reviewer_notes/Equivalence_Non-Inferiority_SESOI_and_Evidence_of_Negligible_Effects.md:509",
+      "resources/reviewer_notes/Equivalence_Non-Inferiority_SESOI_and_Evidence_of_Negligible_Effects.md:801"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://www.ovid.com/jnls/acsm-msse/fulltext/10.1249/mss.0000000000000451~magnitude-based-inference-a-statistical-review"
+  },
+  {
+    "url": "https://doi.org/10.1249/MSS.0000000000001645",
+    "locations": [
+      "resources/reviewer_notes/Equivalence_Non-Inferiority_SESOI_and_Evidence_of_Negligible_Effects.md:503",
+      "resources/reviewer_notes/Equivalence_Non-Inferiority_SESOI_and_Evidence_of_Negligible_Effects.md:795"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://www.ovid.com/jnls/acsm-msse/fulltext/10.1249/mss.0000000000001645~the-problem-with-magnitude-based-inference"
+  },
+  {
+    "url": "https://doi.org/10.12688/f1000research.6963.5",
+    "locations": [
+      "resources/reviewer_notes/Statistical Evidence, Hypothesis Tests and Comparisons.md:185",
+      "resources/reviewer_notes/Statistical Evidence, Hypothesis Tests and Comparisons.md:672"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://f1000research.com/articles/4-621/v5"
+  },
+  {
+    "url": "https://doi.org/10.1353/obs.2019.0001",
+    "locations": [
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:191"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://muse.jhu.edu/verify?url=%2Farticle%2F793356&r=9343534"
+  },
+  {
+    "url": "https://doi.org/10.1370/afm.141",
+    "locations": [
+      "resources/reviewer_notes/Repeated Measures, Clustering and the Unit of Analysis.md:288",
+      "resources/reviewer_notes/Repeated Measures, Clustering and the Unit of Analysis.md:502"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1503/cmaj.101715",
+    "locations": [
+      "resources/reviewer_notes/Odds Ratios, Risk Ratios and Binary Outcomes.md:250",
+      "resources/reviewer_notes/Odds Ratios, Risk Ratios and Binary Outcomes.md:51",
+      "resources/reviewer_notes/Odds Ratios, Risk Ratios and Binary Outcomes.md:74"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://www.cmaj.ca/content/184/8/895"
+  },
+  {
+    "url": "https://doi.org/10.1503/cmaj.121286",
+    "locations": [
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:209",
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:382"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://www.cmaj.ca/content/185/11/E537"
+  },
+  {
+    "url": "https://doi.org/10.1519/00124278-200502000-00038",
+    "locations": [
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:120",
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:143",
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:343",
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:97"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://www.ovid.com/jnls/nsca-jscr/abstract/00124278-200502000-00038~quantifying-test-retest-reliability-using-the-intraclass?redirectionsource=fulltextview"
+  },
+  {
+    "url": "https://doi.org/10.1519/R-15064.1",
+    "locations": [
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:139",
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:356"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1525/collabra.33267",
+    "locations": [
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:253",
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:27",
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:308",
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:56",
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:89"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.18637/jss.v076.i01",
+    "locations": [
+      "resources/reviewer_notes/Bayesian Computation Convergence and Diagnostics.md:284",
+      "resources/reviewer_notes/HMC Gibbs Sampling and MCMC Algorithm Choice.md:258"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://www.jstatsoft.org/article/view/v076i01"
+  },
+  {
+    "url": "https://doi.org/10.1890/07-0043.1",
+    "locations": [
+      "resources/reviewer_notes/Choosing Statistical Distributions.md:126",
+      "resources/reviewer_notes/Choosing Statistical Distributions.md:339"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.1890/11-0538.1",
+    "locations": [
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:209",
+      "resources/reviewer_notes/Transformations and Backtransformations.md:203",
+      "resources/reviewer_notes/Transformations and Backtransformations.md:333",
+      "resources/reviewer_notes/Transformations and Backtransformations.md:348"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.2105/AJPH.2018.304337",
+    "locations": [
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:138",
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:424",
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:598"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.21105/joss.01541",
+    "locations": [
+      "resources/reviewer_notes/Bayesian Decision Rules and Posterior Interpretation.md:151",
+      "resources/reviewer_notes/Bayesian Decision Rules and Posterior Interpretation.md:74"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://joss.theoj.org/papers/10.21105/joss.01541"
+  },
+  {
+    "url": "https://doi.org/10.2165/00007256-199826040-00002",
+    "locations": [
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:103",
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:176",
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:197",
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:220",
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:31",
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:331",
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:54"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://link.springer.com/article/10.2165/00007256-199826040-00002"
+  },
+  {
+    "url": "https://doi.org/10.2165/00007256-200030010-00001",
+    "locations": [
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:126",
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:191",
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:214",
+      "resources/reviewer_notes/Measurement Reliability, Agreement and Measurement Error.md:337"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://link.springer.com/10.2165/00007256-200030010-00001"
+  },
+  {
+    "url": "https://doi.org/10.2307/1912934",
+    "locations": [
+      "resources/reviewer_notes/Regression Assumptions and Residual Diagnostics.md:219",
+      "resources/reviewer_notes/Regression Assumptions and Residual Diagnostics.md:378"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://www.jstor.org/stable/1912934?origin=crossref"
+  },
+  {
+    "url": "https://doi.org/10.2307/1942661",
+    "locations": [
+      "resources/reviewer_notes/Repeated Measures, Clustering and the Unit of Analysis.md:466",
+      "resources/reviewer_notes/Repeated Measures, Clustering and the Unit of Analysis.md:69"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.2307/2685470",
+    "locations": [
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:221",
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:342"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://www.jstor.org/stable/2685470?origin=crossref"
+  },
+  {
+    "url": "https://doi.org/10.2307/2983064",
+    "locations": [
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:332",
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:85"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://www.jstor.org/stable/2983064?origin=crossref"
+  },
+  {
+    "url": "https://doi.org/10.2307/2986113",
+    "locations": [
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:464"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://www.jstor.org/stable/2986113?origin=crossref"
+  },
+  {
+    "url": "https://doi.org/10.3102/10769986006002107",
+    "locations": [
+      "resources/reviewer_notes/Effect Sizes Standardised Mean Differences and Practical Importance.md:458",
+      "resources/reviewer_notes/Effect Sizes Standardised Mean Differences and Practical Importance.md:479",
+      "resources/reviewer_notes/Effect Sizes Standardised Mean Differences and Practical Importance.md:71"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.3368/jhr.50.2.317",
+    "locations": [
+      "resources/reviewer_notes/Repeated Measures, Clustering and the Unit of Analysis.md:225",
+      "resources/reviewer_notes/Repeated Measures, Clustering and the Unit of Analysis.md:496"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://jhr.uwpress.org/content/50/2/317"
+  },
+  {
+    "url": "https://doi.org/10.3389/fpsyg.2013.00863",
+    "locations": [
+      "resources/reviewer_notes/Effect Sizes Standardised Mean Differences and Practical Importance.md:147",
+      "resources/reviewer_notes/Effect Sizes Standardised Mean Differences and Practical Importance.md:464",
+      "resources/reviewer_notes/Effect Sizes Standardised Mean Differences and Practical Importance.md:77"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2013.00863/full"
+  },
+  {
+    "url": "https://doi.org/10.3758/s13423-015-0947-8",
+    "locations": [
+      "resources/reviewer_notes/Interpreting p-values and Non-significant Results.md:192"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://link.springer.com/10.3758/s13423-015-0947-8"
+  },
+  {
+    "url": "https://doi.org/10.3758/s13423-016-1221-4",
+    "locations": [
+      "resources/reviewer_notes/Bayesian Decision Rules and Posterior Interpretation.md:307",
+      "resources/reviewer_notes/Equivalence_Non-Inferiority_SESOI_and_Evidence_of_Negligible_Effects.md:770"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://link.springer.com/10.3758/s13423-016-1221-4"
+  },
+  {
+    "url": "https://doi.org/10.3758/s13423-017-1230-y",
+    "locations": [
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:216",
+      "resources/reviewer_notes/Sample Size, Power and Precision.md:358"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://link.springer.com/10.3758/s13423-017-1230-y"
+  },
+  {
+    "url": "https://doi.org/10.3758/s13423-020-01798-5",
+    "locations": [
+      "resources/reviewer_notes/Bayesian Computation Convergence and Diagnostics.md:278",
+      "resources/reviewer_notes/Bayesian Computation Convergence and Diagnostics.md:293"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://link.springer.com/10.3758/s13423-020-01798-5"
+  },
+  {
+    "url": "https://doi.org/10.4300/JGME-5-4-18",
+    "locations": [
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:153",
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:318"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.4324/9780203771587",
+    "locations": [
+      "resources/reviewer_notes/Effect Sizes Standardised Mean Differences and Practical Importance.md:240",
+      "resources/reviewer_notes/Effect Sizes Standardised Mean Differences and Practical Importance.md:452"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 503,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.5334/irsp.82",
+    "locations": [
+      "resources/reviewer_notes/Non-parametric and Ordinal Methods.md:56",
+      "resources/reviewer_notes/Regression Assumptions and Residual Diagnostics.md:247",
+      "resources/reviewer_notes/Regression Assumptions and Residual Diagnostics.md:396"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://rips-irsp.com/articles/10.5334/irsp.82"
+  },
+  {
+    "url": "https://doi.org/10.7326/0003-4819-155-8-201110180-00009",
+    "locations": [
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:235",
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:394"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.7326/M14-0697",
+    "locations": [
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:316",
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:35"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.7326/M14-2385",
+    "locations": [
+      "resources/reviewer_notes/Network Meta-Analysis Assumptions and Consistency.md:295"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.7326/M15-2521",
+    "locations": [
+      "resources/reviewer_notes/Network Meta-Analysis Assumptions and Consistency.md:145",
+      "resources/reviewer_notes/Network Meta-Analysis Assumptions and Consistency.md:283"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.7326/M16-2607",
+    "locations": [
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:372",
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:615"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://doi.org/10.7326/M18-1376",
+    "locations": [
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:154",
+      "resources/reviewer_notes/Prediction Models and Diagnostic Accuracy.md:352"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://easystats.github.io/bayestestR/articles/credible_interval.html",
+    "locations": [
+      "resources/reviewer_notes/Bayesian Decision Rules and Posterior Interpretation.md:82"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://easystats.github.io/bayestestR/articles/credible_interval.html"
+  },
+  {
+    "url": "https://github.com/Tony-Myers/academic-manuscript-reviewer",
+    "locations": [
+      "CITATION.cff:10",
+      "CITATION.cff:9",
+      "README.md:144",
+      "docs/public-release-audit.md:7"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://github.com/Tony-Myers/academic-manuscript-reviewer"
+  },
+  {
+    "url": "https://github.com/Tony-Myers/academic-manuscript-reviewer.git",
+    "locations": [
+      "README.md:93"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://github.com/Tony-Myers/academic-manuscript-reviewer"
+  },
+  {
+    "url": "https://github.com/liberationfonts/liberation-1.7-fonts",
+    "locations": [
+      "THIRD_PARTY_NOTICES.md:35"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://github.com/liberationfonts/liberation-1.7-fonts"
+  },
+  {
+    "url": "https://github.com/mozilla/pdf.js",
+    "locations": [
+      "THIRD_PARTY_NOTICES.md:8"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://github.com/mozilla/pdf.js"
+  },
+  {
+    "url": "https://github.com/mozilla/pdf.js/issues/21746",
+    "locations": [
+      "THIRD_PARTY_NOTICES.md:37"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://github.com/mozilla/pdf.js/issues/21746"
+  },
+  {
+    "url": "https://github.com/mozilla/pdfjs-dist",
+    "locations": [
+      "THIRD_PARTY_NOTICES.md:8"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://github.com/mozilla/pdfjs-dist"
+  },
+  {
+    "url": "https://miguelhernan.org/whatifbook",
+    "locations": [
+      "docs/public-release-audit.md:29",
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:101",
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:106",
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:129",
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:134",
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:41",
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:433",
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:438",
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:46",
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:580",
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:585",
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:79",
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:84"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://miguelhernan.org/whatifbook"
+  },
+  {
+    "url": "https://pure.eur.nl/en/publications/a51f8b58-977c-45cc-a977-f1c5839e5afe",
+    "locations": [
+      "resources/reviewer_notes/Interpreting p-values and Non-significant Results.md:158"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://pure.eur.nl/en/publications/justify-your-alpha/"
+  },
+  {
+    "url": "https://sites.stat.columbia.edu/gelman/book/",
+    "locations": [
+      "docs/public-release-audit.md:29"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://sites.stat.columbia.edu/gelman/book/"
+  },
+  {
+    "url": "https://sites.stat.columbia.edu/gelman/book/BDA3.pdf",
+    "locations": [
+      "resources/reviewer_notes/Bayesian Decision Rules and Posterior Interpretation.md:220",
+      "resources/reviewer_notes/Bayesian Decision Rules and Posterior Interpretation.md:320"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://sites.stat.columbia.edu/gelman/book/BDA3.pdf"
+  },
+  {
+    "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/11361408",
+    "locations": [
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:273"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://pmc.ncbi.nlm.nih.gov:443/articles/11361408"
+  },
+  {
+    "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/2744485",
+    "locations": [
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:314"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://pmc.ncbi.nlm.nih.gov:443/articles/2744485"
+  },
+  {
+    "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/3230114",
+    "locations": [
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:43"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://pmc.ncbi.nlm.nih.gov:443/articles/3230114"
+  },
+  {
+    "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/4785044",
+    "locations": [
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:427"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://pmc.ncbi.nlm.nih.gov:443/articles/4785044"
+  },
+  {
+    "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/5888052",
+    "locations": [
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:143",
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:429",
+      "resources/reviewer_notes/Causal Inference in Observational Studies.md:603"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://pmc.ncbi.nlm.nih.gov:443/articles/PMC5888052/"
+  },
+  {
+    "url": "https://www.repository.cam.ac.uk/handle/1810/286595",
+    "locations": [
+      "resources/reviewer_notes/Equivalence_Non-Inferiority_SESOI_and_Evidence_of_Negligible_Effects.md:791",
+      "resources/reviewer_notes/Statistical Evidence, Hypothesis Tests and Comparisons.md:235",
+      "resources/reviewer_notes/Statistical Evidence, Hypothesis Tests and Comparisons.md:669"
+    ],
+    "status": "reachable endpoint; content/licence/claim support not verified",
+    "http": 200,
+    "final_url": "https://www.repository.cam.ac.uk/handle/1810/286595"
+  },
+  {
+    "url": "https://www.sciencedirect.com/book/9780124058880/doing-bayesian-data-analysis",
+    "locations": [
+      "resources/reviewer_notes/Bayesian Decision Rules and Posterior Interpretation.md:68"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://www.tandfonline.com/doi/abs/10.1207/S15328007SEM0803_5",
+    "locations": [
+      "resources/reviewer_notes/Missing Data Dropout and Analysis Populations.md:381"
+    ],
+    "status": "unresolved HTTP response (not verified)",
+    "http": 403,
+    "final_url": null
+  },
+  {
+    "url": "https://pubmed.ncbi.nlm.nih.gov/22760546/",
+    "locations": [
+      "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md:233"
+    ],
+    "status": "bibliographic identity confirmed through NCBI PubMed efetch API; browser page presented bot check",
+    "pmid": "22760546",
+    "verification_endpoint": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=22760546&retmode=xml",
+    "confirmed_metadata": {
+      "authors": [
+        "Atkinson G",
+        "Batterham AM"
+      ],
+      "title": "The use of ratios and percentage changes in sports medicine: time for a rethink?",
+      "journal": "International Journal of Sports Medicine",
+      "year": 2012,
+      "month": "Jul",
+      "volume": "33",
+      "issue": "7",
+      "pages": "505-506",
+      "doi": "10.1055/s-0032-1316355"
+    },
+    "full_text_availability": "not established",
+    "evidential_support": "not assessed"
+  }
+]

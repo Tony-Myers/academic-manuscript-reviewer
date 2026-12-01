@@ -70,7 +70,10 @@ def _dims_table(dims: Dict[str, Any]) -> List[str]:
     rows = ["| Dimension | Assessment | Basis |", "| --- | --- | --- |"]
     for key, name in (("evidence", "Evidence"), ("factual_premise", "Factual premise"),
                       ("methodological_conclusion", "Methodological conclusion"),
-                      ("evidence_completeness", "Evidence completeness")):
+                      ("evidence_completeness", "Evidence completeness"),
+                      ("source_authentication", "Source authentication"),
+                      ("evidence_relationship", "Evidence relationship"),
+                      ("methodological_assessment", "Methodological assessment")):
         d = dims.get(key) or {}
         rows.append(f"| {name} | {md_cell(d.get('label') or 'not recorded')} | {md_cell(d.get('basis') or '')} |")
     return rows

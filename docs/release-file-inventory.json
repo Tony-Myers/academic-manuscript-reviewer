@@ -1,0 +1,714 @@
+{
+  "candidate": "0.2.0-rc.1",
+  "files": [
+    {
+      "path": "CITATION.cff",
+      "action": "add",
+      "category": "documentation/demo",
+      "basis": "documentation/demo",
+      "adjustment": "",
+      "sha256": "43c9e23c0cc97aeca525a3b65d7e4af4ce63654b004523cc8ae13c1094687f5b"
+    },
+    {
+      "path": "README.md",
+      "action": "modify",
+      "category": "documentation/demo",
+      "basis": "documentation/demo",
+      "adjustment": "",
+      "sha256": "d2c4f0c40629bb812963f64ab0ae0e21666dd466d87aa8ecd2e821aad099d386"
+    },
+    {
+      "path": "RELEASE_NOTES.md",
+      "action": "modify",
+      "category": "documentation/demo",
+      "basis": "documentation/demo",
+      "adjustment": "",
+      "sha256": "dde967335da1329edeb6ac688803536f39e8b06ec3b4f15369ccf9af5abc23cd"
+    },
+    {
+      "path": "app/bpe_tokenizer.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "fad023d8e562129e16c80167e79402baa3b1fe04717809004ea9b1fd23dddaf4"
+    },
+    {
+      "path": "app/chat.html",
+      "action": "modify",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "59a1fb74833bbfd321cf29a4b39db4b5067de8b15c0063eb9f9064807f13a69c"
+    },
+    {
+      "path": "app/claim_scope.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "5c6eea856b3fad6fac1d2fbce813a216e203d3c18381914a0ae83c58c7daf6f5"
+    },
+    {
+      "path": "app/computational_checks.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "217f1876f75943c35eecebb06ef7909b4b8e2577cfa8d51329cb52e1ca845e4d"
+    },
+    {
+      "path": "app/decisions_report.py",
+      "action": "modify",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "8a1c525f7a41b0acf2e0582986ad21eebc32ad99d27fa9eceb6baf95572623bc"
+    },
+    {
+      "path": "app/document_viewer.html",
+      "action": "modify",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "06b24cea06d928be901249c250a855d3921cc4d2cdfbda144b8609472f649eba"
+    },
+    {
+      "path": "app/evidence_assessment.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "3a2bce243facb402b607bce7b57ed0be641660948f32261bcbcd3f8640dbef74"
+    },
+    {
+      "path": "app/evidence_availability.py",
+      "action": "modify",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "9c0380b0eb9a328129ba14fd80e5cbfc8938c3657e5b5f6d0f2ddaeff62a08a2"
+    },
+    {
+      "path": "app/evidence_cards.py",
+      "action": "modify",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": " Preserve existing public numbered-item/title handling and original verifier provenance (no new capability).",
+      "sha256": "211b377dee625d4f23bcb66c507930723785626acac9daed3f1b98856de57714"
+    },
+    {
+      "path": "app/evidence_selection.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "09ebca4bbfc5a1c055cfccef903fffe5796b8441b329f115b805df42a0dcc0df"
+    },
+    {
+      "path": "app/evidence_status.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "f84b7614ff92963f864ecb8920f001e38d2fb5516aef27e2173d66053fa1186f"
+    },
+    {
+      "path": "app/final_evidence.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "ad8aa689bbe00f801b0b0632d74b46a6d60a281a3aa38649db7f158ac669fe92"
+    },
+    {
+      "path": "app/integrated_appraisal.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "83a220d1faae8c7a6bbdcffded422057876e379683717c1362695cf169eda429"
+    },
+    {
+      "path": "app/integrated_eligibility.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "a2d0c0bfdf2dedadb4f9e4549a3684b9e3d9b31f951aff7bb2316b7cb715d0cd"
+    },
+    {
+      "path": "app/language_style.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "c26738375c73591ec0ea10020675fb088043c61391ebac99894ace4762776e8c"
+    },
+    {
+      "path": "app/llm_backend.py",
+      "action": "modify",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "17ee4136ac1f32079ab0fbdb66ebc8bde61b08acaaf46c854350dae8397bd4df"
+    },
+    {
+      "path": "app/manuscript_answer_presentation.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "debb1216a970b410c540e86fc1134fd445374c5dd5e36137dd297bd4c62b9b28"
+    },
+    {
+      "path": "app/model_server.py",
+      "action": "modify",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "f6562c23d6a4034dd2980d1976ac203cfb9329df7b4289edca7eef3c7352168f"
+    },
+    {
+      "path": "app/numerical_evidence.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "982fe5517895f516144b45c0f625f24942560fe4c996616d8d39bdbb4c48b755"
+    },
+    {
+      "path": "app/numerical_preservation.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "b553979bb52c4f7dd8d027f4c1d73ccf140dbc55216ba9ec3a3f908b16a9c0fc"
+    },
+    {
+      "path": "app/observation_accounting.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "c055dd74f0a81702d8e771c47f2c6e3e24ac4bb5c7ba6891889a4128ab8956b5"
+    },
+    {
+      "path": "app/passage_navigation.js",
+      "action": "modify",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "4e5084ed3ae54e1c5a65a783c1523c2566e7308a4a7475522dc854865028e3b7"
+    },
+    {
+      "path": "app/passage_retrieval.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "dc3c723c425a7d141f8026130dfcfe3cd63205ba3a1fc289ac77fea306949d35"
+    },
+    {
+      "path": "app/print_view.py",
+      "action": "modify",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "d1b1eb7b26fc551aa1969417ddb9a32d7ef85da3aec49d46313674d58e2cb1a9"
+    },
+    {
+      "path": "app/review_configuration.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "86f202bec159d92893fbf9e57dc2c86519df03da542ff0af2e4fa8f6151cd20f"
+    },
+    {
+      "path": "app/review_pipeline.py",
+      "action": "modify",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": " Preserve existing public numbered-item/title handling and original verifier provenance (no new capability).",
+      "sha256": "2f72871f67f7644d7ed445e6af3cede810c14e0dc6166a6a809e426f5113dd44"
+    },
+    {
+      "path": "app/review_store.py",
+      "action": "modify",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "5c907ddd139f08d0e07b43e20a79fc63e086873a68cb25b75bbb6add6c034b14"
+    },
+    {
+      "path": "app/reviewer_lifecycle.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "7ead9731f0259317de9f8f343ac1c0f523c3a137f8d3d54dc70c2aff7a3470a2"
+    },
+    {
+      "path": "app/reviewer_presentation.py",
+      "action": "modify",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "052c96f6acad7788829b2dbbc9a7e12c6fd4ba1048c37555975fbc0cd3c13c06"
+    },
+    {
+      "path": "app/server.py",
+      "action": "modify",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "ff6bd7e0b8a94b3681ee52be3f9f469d346aaefa8588f543d5d8074675058f37"
+    },
+    {
+      "path": "app/shared_model_access.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "06dca2d05287fb31a4780992081b5b1259bb520bcd66e1485cab8648b1d2de9e"
+    },
+    {
+      "path": "app/source_verification.py",
+      "action": "modify",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": " Preserve existing public numbered-item/title handling and original verifier provenance (no new capability).",
+      "sha256": "ce5a93bbf86cb51928eec391fb900ea08eeec854b89eb1ccffe668a2af4adf98"
+    },
+    {
+      "path": "app/statistical_calculations.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "29e3065d6a25e0238827cc602db3a0274e7338ee651a381d723c93cb1cab7c03"
+    },
+    {
+      "path": "app/statistical_claims.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "4c9d7f09290346b48943374e818c2bec1dc832eab50d6dd861afffd9426ae7d6"
+    },
+    {
+      "path": "app/statistical_consistency.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "6628af05e98d223b62c4960ae5e452be6dbc8c2420045814218599d2ed537eb3"
+    },
+    {
+      "path": "app/statistical_inputs.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "c424568249f7568e34a7fcfec5764984444a6ca22ed3ce5c220c986a6c24560e"
+    },
+    {
+      "path": "app/statistical_verification.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "e84f3f9b08ebadf6b49732e7e905c029c2ff6ece2206ff9dd2bb9fd3bb6235ba"
+    },
+    {
+      "path": "app/synthesis_integrity.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "d504fff11692c3ebc23197ff9a1c41b45d571d707e238f02dae8f5902b9b8194"
+    },
+    {
+      "path": "app/token_budget.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "788f91dc53ab22733a9a6f538dd14a72b19d095deafd95beebfdc2265c2b4302"
+    },
+    {
+      "path": "docs/demonstrations.md",
+      "action": "add",
+      "category": "documentation/demo",
+      "basis": "documentation/demo",
+      "adjustment": "",
+      "sha256": "89a5de04a7333c5e641767a986b400b3b3e167b12f89fdd0c936860c26267b88"
+    },
+    {
+      "path": "docs/feature-matrix.md",
+      "action": "add",
+      "category": "documentation/demo",
+      "basis": "documentation/demo",
+      "adjustment": "",
+      "sha256": "956513f6ba3a6c2432cfaec690a785fe59f3b0d4eda4c6a99f200bc60e17610b"
+    },
+    {
+      "path": "docs/future-observations.md",
+      "action": "add",
+      "category": "documentation/demo",
+      "basis": "documentation/demo",
+      "adjustment": "",
+      "sha256": "5540bf49b1364f9e403ecde05ccdb2348504467acf8ec2fecba581694f957ad4"
+    },
+    {
+      "path": "docs/images/synthetic-appraisal.jpg",
+      "action": "add",
+      "category": "documentation/demo",
+      "basis": "documentation/demo",
+      "adjustment": "",
+      "sha256": "df55cadb4dcd1062ab762add89e2fe56a57f4281bf2431621ae55ce50e4510e6"
+    },
+    {
+      "path": "docs/images/synthetic-computational-card.jpg",
+      "action": "add",
+      "category": "documentation/demo",
+      "basis": "documentation/demo",
+      "adjustment": "",
+      "sha256": "3635ac49da68d17a02a09f50c696f44df17dc366511285c09b8d410c107152af"
+    },
+    {
+      "path": "docs/images/synthetic-evidence-card.jpg",
+      "action": "add",
+      "category": "documentation/demo",
+      "basis": "documentation/demo",
+      "adjustment": "",
+      "sha256": "64df72ba7a203f847d136fa6dff06cc4ad1f42648e449cbc68746abe90d9efac"
+    },
+    {
+      "path": "docs/images/synthetic-investigation.jpg",
+      "action": "add",
+      "category": "documentation/demo",
+      "basis": "documentation/demo",
+      "adjustment": "",
+      "sha256": "46eb4f8d53b94e3f0ee07ef5b7c725321eb71f86586197374f51e86cc496c6a8"
+    },
+    {
+      "path": "docs/launcher.md",
+      "action": "add",
+      "category": "documentation/demo",
+      "basis": "documentation/demo",
+      "adjustment": "",
+      "sha256": "840c5ef03fc5201bf1cfd90d7d65ebe55c7af68b829bff42f70f93cbce352bb1"
+    },
+    {
+      "path": "docs/public-release-audit.md",
+      "action": "add",
+      "category": "documentation/demo",
+      "basis": "documentation/demo",
+      "adjustment": "",
+      "sha256": "3cc39ef0377a968ab2619c142d6a371f49c9a1ed4c1c7bebb622fc20957afd65"
+    },
+    {
+      "path": "docs/reference-link-audit.json",
+      "action": "add",
+      "category": "documentation/demo",
+      "basis": "documentation/demo",
+      "adjustment": "",
+      "sha256": "039ea5d79d42fe4d242b7588f21ca4d3bc45af73e94a6b3cd0ad1cd239a16835"
+    },
+    {
+      "path": "docs/release-file-inventory.json",
+      "action": "add",
+      "category": "documentation/demo",
+      "basis": "explicit release inventory; self hash omitted"
+    },
+    {
+      "path": "docs/release-validation.md",
+      "action": "add",
+      "category": "documentation/demo",
+      "basis": "documentation/demo",
+      "adjustment": "",
+      "sha256": "2da732bc9b53d26c869b3a656df9acd3ac96687bc8596717c076b37a2ecda21a"
+    },
+    {
+      "path": "docs/technical-guide.md",
+      "action": "add",
+      "category": "documentation/demo",
+      "basis": "documentation/demo",
+      "adjustment": "",
+      "sha256": "4ce05ef9578b18d4b415098720e162b12b14e2dd804bd199cb21cbb1a9223aa5"
+    },
+    {
+      "path": "examples/synthetic_demo.py",
+      "action": "add",
+      "category": "documentation/demo",
+      "basis": "documentation/demo",
+      "adjustment": "",
+      "sha256": "9926a19f8785ed02b7657853261f149173f27063567204a88007fac3059e8cf0"
+    },
+    {
+      "path": "passage_match/passage_match.js",
+      "action": "modify",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "296d0a0455dfef6e6ec026f15e6ae6de47fe3422a7517dfa7ff8ae9260ff4d33"
+    },
+    {
+      "path": "resources/reviewer_notes/Allometric Scaling and Ratio Standards.md",
+      "action": "modify",
+      "category": "authorised reference correction",
+      "basis": "NCBI PubMed identity confirmed; alternative bibliographic route only",
+      "sha256": "c5c0c7628a34c269cbeae03b224ac626e4206c5b1aac8ca55d0537d516acd195"
+    },
+    {
+      "path": "scripts/build_native_launcher.sh",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "12dad655a302fc7d1f1e66e47ea1807e660f8f992bc8dd0681427534b7a7f29e"
+    },
+    {
+      "path": "scripts/build_reviewer_control.sh",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "4b9f573cb3157c73198b65328604689e6ffa0f7697fa255f1977629c6ff919a2"
+    },
+    {
+      "path": "scripts/check_documentation.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "source/test transfer",
+      "adjustment": "",
+      "sha256": "1412dd5184638d5eb488f5d5106704357b582a259f4aa993083aa3872090510f"
+    },
+    {
+      "path": "scripts/guard_model_operation.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "8752839a971667262a01924162072bfbd0a3016f5ca236ef74ec589f49b31dad"
+    },
+    {
+      "path": "scripts/native_launcher/main.swift",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "56a893522ed91ba940a100a169950c4c7dddf45541a4739b957ae1d39d6ff98a"
+    },
+    {
+      "path": "scripts/native_launcher/mock_control.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "synthetic launcher protocol stand-in",
+      "adjustment": "No process control or model; required by native launcher contracts.",
+      "sha256": "c47747cc412703ff608cef1aea5e100954bbf80cb962862e94468b1435242df4"
+    },
+    {
+      "path": "scripts/native_launcher/mock_control.sh",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "synthetic launcher protocol stand-in",
+      "adjustment": "No process control or model; required by native launcher contracts.",
+      "sha256": "df79e9d7d0e1b19b745c148e9d9aeced8bb0e49c3906c51a0a5681b275fda49e"
+    },
+    {
+      "path": "scripts/qwen_service.sh",
+      "action": "modify",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "Preserve existing public launcher model default; no change to model selection configuration.",
+      "sha256": "86ac769094a66377e1d496bcf18f723d8e11fc7064862e92e2731dac51cc13bf"
+    },
+    {
+      "path": "scripts/reviewer.sh",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "b7f711f391604fa8491d4cd6f65a3d40960dd70eae8752743f16f5e051726cb1"
+    },
+    {
+      "path": "scripts/reviewer_control.applescript",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "1c68b1015eae96a1af10617d0fe807e3107706a377a8a6d0930f6f24ce42ddfd"
+    },
+    {
+      "path": "scripts/reviewer_control.sh",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "c637dc80ad2f0b6239d3be7e339ad5655ebf006b4a7d80f12019b041b9a62799"
+    },
+    {
+      "path": "start_llama_server.sh",
+      "action": "modify",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "",
+      "sha256": "3f9023135aa6a42b28b1d8d721696782d8b8b84b43467cb97a1cc90e6636b3c8"
+    },
+    {
+      "path": "start_server.sh",
+      "action": "modify",
+      "category": "source/test transfer",
+      "basis": "frozen runtime dependency or launcher",
+      "adjustment": "Preserve existing public launcher model default; no change to model selection configuration.",
+      "sha256": "b9a4ead3e26f8bcf5be5f55dcdbebc34081b378ce7ce15422ef2636511616b32"
+    },
+    {
+      "path": "tests/PROVENANCE.md",
+      "action": "modify",
+      "category": "documentation/demo",
+      "basis": "documentation/demo",
+      "adjustment": "",
+      "sha256": "888423c89bdb31145c722e4367fff76d6159f9f4423653f9e7916eb16fd07321"
+    },
+    {
+      "path": "tests/rev4_usability_contracts.cjs",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "deterministic synthetic development tests",
+      "adjustment": "Replace manuscript-derived localisation sentence with fictional scanner text; matching differences and safeguards unchanged.",
+      "sha256": "fceddfa2804913d370e89d0a6415219f133816c0c24b2414a1765e7ab8c48613"
+    },
+    {
+      "path": "tests/test_chunk_token_allowance.py",
+      "action": "modify",
+      "category": "source/test transfer",
+      "basis": "public tests with frozen development mock updates",
+      "adjustment": "Retain every existing named test; adapt synthetic model-family fixtures and controller permission mocks.",
+      "sha256": "a1d4a666ec4feb1aaa47d7778feff217ecc8dda21b7e41b3af9849ce3a66d899"
+    },
+    {
+      "path": "tests/test_computational_checks.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "deterministic synthetic development tests",
+      "adjustment": "Replace saved-study case with invented posterior example; exclude four external private/saved-manuscript tests and all private discovery paths; synthetic safeguards retained.",
+      "sha256": "1bdc14f3b1007063da82e9d340e996effa93ac0889bfe07e8f1fa8806b705fa3"
+    },
+    {
+      "path": "tests/test_integrated_appraisal.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "deterministic synthetic development tests",
+      "adjustment": "Exclude private saved-review replay; public synthetic historical review coverage retained.",
+      "sha256": "4b2f59e79b62db653dc0fa695f4aa30aba605d95e7844333f1b6dd5ef4e4278b"
+    },
+    {
+      "path": "tests/test_integrated_card_presentation.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "deterministic synthetic development tests",
+      "adjustment": "Synthetic/mock fixtures only.",
+      "sha256": "225cea9169d37e6de8f2cbffd79e0fbd94aabf544d58dc4d79f1c2e07157256a"
+    },
+    {
+      "path": "tests/test_integrated_eligibility.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "deterministic synthetic development tests",
+      "adjustment": "Synthetic/mock fixtures only.",
+      "sha256": "2664580ebf3e69c45b80dc37499fe0b61816b9661eb60b4c64fd3fde326376fa"
+    },
+    {
+      "path": "tests/test_launch_profiles.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "deterministic synthetic development tests",
+      "adjustment": "Synthetic/mock fixtures only.",
+      "sha256": "18051619fde64ab328281f65a8e486aab943083354f29f64a847b80e6008edc9"
+    },
+    {
+      "path": "tests/test_model_discovery.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "deterministic synthetic development tests",
+      "adjustment": "Synthetic/mock fixtures only.",
+      "sha256": "c8e1387a7e860c1364eb688aa07dc098119958c52328afff9d70d3acba465b65"
+    },
+    {
+      "path": "tests/test_model_management.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "deterministic synthetic development tests",
+      "adjustment": "Synthetic/mock fixtures only.",
+      "sha256": "22d7898065224ab45539c55fcdcfc28a4eba626329f2ca1f183f335074b3ed59"
+    },
+    {
+      "path": "tests/test_model_switching.py",
+      "action": "modify",
+      "category": "source/test transfer",
+      "basis": "public tests with frozen development mock updates",
+      "adjustment": "Retain every existing named test; adapt synthetic model-family fixtures and controller permission mocks.",
+      "sha256": "b87fa6a22bde4fbd9002babee5275e0d88ad2089d1e8c90f20fbe5a3e669b349"
+    },
+    {
+      "path": "tests/test_native_launcher.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "deterministic synthetic development tests",
+      "adjustment": "Synthetic/mock fixtures only.",
+      "sha256": "bc4921c5719afa5f046e025e0d9916bf1215cf864b558f0744cf25fe86aa1bf4"
+    },
+    {
+      "path": "tests/test_print_pages.py",
+      "action": "modify",
+      "category": "source/test transfer",
+      "basis": "existing public print test",
+      "adjustment": "Expected current epistemic heading; complete content, no mutation and escaping assertions retained.",
+      "sha256": "b9f470ddc55c5fc44e2e617785b76b9f03c291d57247b6fb606e01db70d803a3"
+    },
+    {
+      "path": "tests/test_release.py",
+      "action": "modify",
+      "category": "source/test transfer",
+      "basis": "public tests with frozen development mock updates",
+      "adjustment": "Retain every existing named test; adapt synthetic model-family fixtures and controller permission mocks.",
+      "sha256": "5571e1c5246f21dd4b90b3922948eb4c9ed09b1e1d2c48cf77b65c60dc84559b"
+    },
+    {
+      "path": "tests/test_rev4_navigation.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "deterministic synthetic development tests",
+      "adjustment": "Exclude private three-review inspection class; synthetic added-checks save/restore/fingerprint/decision tests retained.",
+      "sha256": "79d2b7ef90a446fd50b7903cdf5ed489d3d08c76111078a79fd1d973d778c5bc"
+    },
+    {
+      "path": "tests/test_rev4_usability.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "deterministic synthetic development tests",
+      "adjustment": "Synthetic/mock fixtures only.",
+      "sha256": "9ad09231598b32a41c72925296c0df5d2f9ef059245741193d2143b8618ab35a"
+    },
+    {
+      "path": "tests/test_reviewer_control.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "deterministic synthetic development tests",
+      "adjustment": "Synthetic/mock fixtures only.",
+      "sha256": "b5b90b60777122774c1242657a5aa1df3f38fe256fc00407f310cb5431d5d0d2"
+    },
+    {
+      "path": "tests/test_thinking_switch.py",
+      "action": "add",
+      "category": "source/test transfer",
+      "basis": "deterministic synthetic development tests",
+      "adjustment": "Synthetic/mock fixtures only.",
+      "sha256": "ddfb62acb41672f71bbeb675b4832969279940b105898eab279cca6f17e68a96"
+    }
+  ]
+}

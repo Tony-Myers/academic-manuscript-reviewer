@@ -35,6 +35,26 @@ function canonChar(ch) {
   return ch;
 }
 
+// Remove only spacing around an apostrophe inside a word. Keep the apostrophe
+// and raw offsets: punctuation, signs, digits and word boundaries elsewhere stay exact.
+function apostropheSpacing(chars) {
+  const drop = new Set();
+  const letter = c => /\p{L}/u.test(c || '');
+  for (let i = 0; i < chars.length; i++) {
+    if (chars[i].c !== "'") continue;
+    let a = i - 1, b = i + 1;
+    while (a >= 0 && chars[a].c === ' ') a--;
+    while (b < chars.length && chars[b].c === ' ') b++;
+    let end = b;
+    while (letter(chars[end]?.c)) end++;
+    const suffix = chars.slice(b, end).map(ch => ch.c).join('');
+    if (letter(chars[a]?.c) && /^(s|t|re|ve|ll|d|m)$/i.test(suffix)) {
+      for (let k = a + 1; k < b; k++) if (chars[k].c === ' ') drop.add(k);
+    }
+  }
+  return chars.filter((_, i) => !drop.has(i));
+}
+
 // The quote as a canonical string (whitespace collapsed, soft hyphens gone).
 function canonQuote(text) {
   let out = '', space = false;
@@ -44,7 +64,7 @@ function canonQuote(text) {
     if (space) { out += ' '; space = false; }
     out += canonChar(ch);
   }
-  return out;
+  return apostropheSpacing(Array.from(out, c => ({ c }))).map(ch => ch.c).join('');
 }
 
 // Marginal line numbers: short all-digit items that sit left of the page's
@@ -107,7 +127,7 @@ function buildPageIndex(items, opts = {}) {
     }
     if (it.hasEOL) { pendingSpace = chars.length > 0; pendingEol = true; }
   });
-  return chars;
+  return apostropheSpacing(chars);
 }
 
 // All exact matches of the quote in one page index. A match may skip the

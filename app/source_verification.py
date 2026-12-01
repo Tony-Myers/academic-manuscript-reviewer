@@ -45,7 +45,6 @@ What it cannot do, stated so nobody relies on it for these:
 from __future__ import annotations
 
 from model_identity import ModelIdentityError
-
 import os
 import re
 from dataclasses import dataclass, field
@@ -54,6 +53,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 import review_pipeline as rp
 import evidence_availability as ea
 import llm_backend
+import language_style
 
 
 # ---------------------------------------------------------------------------
@@ -147,7 +147,9 @@ def extract_items(report_text: str) -> List[Item]:
         if not bounds:
             continue
         start, stop = bounds
-        starts = [i for i in range(start, stop) if marker.match(_NUMBER_PREFIX.sub("", lines[i], 1))]
+        # Stage 3A: a numbered item ("1. Concern: ...") is the same item as a
+        # bulleted one; only a leading list number is ignored when matching.
+        starts = [i for i in range(start, stop) if marker.match(_NUMBER_PREFIX.sub('', lines[i], 1))]
         if not starts and kind == "strength":
             # Strengths are sometimes plain bullets with no "Strength:" label.
             starts = ([i for i in range(start, stop) if _BULLET_RE.match(lines[i])]
@@ -440,6 +442,7 @@ Other rules:
 - Extracted tables are text; columns can be misaligned. Do not correct or reject an item on the
   strength of a table cell alone.
 - Leave correction, surviving_point and duplicate_of empty when they do not apply.
+- {language_style.BRITISH_ENGLISH_RULE}
 {flag_note}
 
 Items:
@@ -650,6 +653,10 @@ def decide(items: Sequence[Item], proposals: Optional[List[dict]],
         if _overlap(item.text, other.text) < DUPLICATE_MIN_OVERLAP:
             d.note = "duplicate claim not applied: the two items share too little wording to check"
             continue
+        import observation_accounting as oa
+        if not oa.can_absorb(item.text, other.text):
+            d.note = "duplicate claim not applied: unique wording, numerical evidence, source references or questions would be lost"
+            continue
         # A concern is never dropped in favour of a verification prompt.
         keep, drop = other, item
         if item.kind == "concern" and other.kind == "prompt":
@@ -766,6 +773,7 @@ class VerificationResult:
     unexamined: List[str] = field(default_factory=list)
     automated_flags: List[str] = field(default_factory=list)
     attempts: int = 0
+    target_bindings: dict = field(default_factory=dict)
 
     def counts(self) -> Dict[str, int]:
         counts: Dict[str, int] = {}
@@ -775,6 +783,7 @@ class VerificationResult:
 
     def as_dict(self) -> dict:
         return {
+            "target_bindings": self.target_bindings,
             "status": self.status,
             "error": self.error,
             "scope": self.scope,
@@ -894,6 +903,8 @@ def verify_report(report_text: str, sources: Dict[str, str],
         if d.outcome == "kept_unassessed" and not d.note:
             d.note = "no verdict returned for this item"
     result.report = apply(report_text, items, result.decisions)
+    import synthesis_integrity as integrity
+    result.target_bindings = integrity.verification_bindings(items, result.decisions)
     result.status = "completed"
     return result
 
@@ -1093,18 +1104,21 @@ def candidate_summary_line(summary: dict) -> str:
     return (f"Chunk-level candidates: {summary['distinct']} distinct observations were raised while "
             f"reading the manuscript in sections; {summary['reflected']} have a lexical counterpart "
             f"in an item above, {summary['reflected_in_removed_item']} in a removed item, and "
-            f"{summary['not_carried_forward']} were not carried into this review. Those are listed, "
-            "unverified and verbatim, in the evidence appendix: some will be minor or mistaken, "
-            "but none was discarded silently.")
+            f"{summary['not_carried_forward']} have no lexical counterpart (they share too little wording with "
+            "any item to be matched). This is word overlap only and is not an omission count: an "
+            "observation without a lexical counterpart may be covered in different words, and whether "
+            "it was dispositioned, validly or not, is recorded in the Observation accounting audit. "
+            "These observations are listed, unverified and verbatim, in the evidence appendix: some "
+            "will be minor or mistaken, but none was discarded silently.")
 
 
 def format_candidate_appendix(summary: dict) -> str:
     if not summary or not summary.get("records"):
         return ""
     lines = ["", "## Additional observations from the initial reading (not independently verified)", "",
-             "Raised by the section-by-section reading and absent from the final review, "
-             "by lexical matching only. They have not been checked against the manuscript and are "
-             "not findings. They are listed so that nothing noticed is lost without trace. "
+             "Raised by the section-by-section reading and without a lexical counterpart in the "
+             "final review (word overlap only: this is not evidence that they were omitted). They "
+             "have not been checked against the manuscript and are not findings. They are listed so that nothing noticed is lost without trace. "
              "Matching is by shared wording: a candidate may be listed here although an item says "
              "the same thing differently (the nearest item is named where the overlap is "
              "appreciable), and a short candidate can be counted as reflected on shared words alone.",

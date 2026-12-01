@@ -5,6 +5,8 @@ sidecar and are disclosed separately, never converted to manuscript criticisms.
 """
 from __future__ import annotations
 import contextlib
+from datetime import datetime, timezone
+import time
 import base64
 import contextvars
 import functools
@@ -58,6 +60,7 @@ class Recorder:
         self.data = {'version': 1, 'job_id': job_id, 'authority': 'AVAILABILITY ONLY; NOT ACADEMIC VERIFICATION',
                      'sources': {}, 'objects': {}, 'unresolved': [], 'attempts': [], 'stages': [], 'requests': [], 'media': []}
         self.representations = []
+        self._clock = {}
     def _start(self):
         if not self.started:
             self.directory.mkdir(parents=True, mode=0o700, exist_ok=False)
@@ -71,7 +74,8 @@ class Recorder:
         requests = self.data['requests']
         return {'model_requests': len(requests),
                 'model_responses': sum(r['state'] == 'RESPONSE_RECEIVED' for r in requests),
-                'final_synthesis_requests': sum(r['stage'] == 'final-synthesis' for r in requests)}
+                'final_synthesis_requests': sum(r['stage'] == 'final-synthesis' for r in requests),
+                'processing': processing_summary(requests)}
     def artifact(self, data, suffix):
         self._start()
         name = sha(data) + suffix
@@ -196,17 +200,27 @@ class Recorder:
         elif rq.get('response_format') and (rq.get('chat_template_kwargs') or {}).get('enable_thinking') is False:
             override = 'structured JSON output contract: Instruct'
         ticket = len(self.data['requests'])
+        self._clock[ticket] = time.monotonic()
         self.data['requests'].append({'sequence': ticket, 'stage': _STAGE.get(), 'endpoint': endpoint,
+            'started_at': datetime.now(timezone.utc).isoformat(timespec='milliseconds'),
             'execution': {'enable_thinking': (rq.get('chat_template_kwargs') or {}).get('enable_thinking'),
                           'reasoning_effort': (rq.get('chat_template_kwargs') or {}).get('reasoning_effort'),
                           'max_tokens': rq.get('max_tokens'), 'image_count': len(image_urls),
                           'override': override},
             'request': self.artifact(raw, '.request.json'), 'source_sha256': _SOURCE.get(), 'state': 'PREPARED_DISPATCH_UNKNOWN', 'members': members, 'media': media})
         self.persist(); return ticket
+    def last_request_summary(self):
+        if not self.data['requests']:
+            return None
+        r = self.data['requests'][-1]
+        return {k: r.get(k) for k in ('sequence', 'stage', 'state', 'usage', 'finish_reasons', 'wall_seconds')}
     def request_finished(self, ticket, raw=None, error=None):
         if ticket is None: return
         r = self.data['requests'][ticket]
         r['state'] = 'RESPONSE_RECEIVED' if error is None else 'DISPATCH_FAILED_OR_UNCERTAIN'
+        r['finished_at'] = datetime.now(timezone.utc).isoformat(timespec='milliseconds')
+        if ticket in self._clock:
+            r['wall_seconds'] = round(time.monotonic() - self._clock.pop(ticket), 3)
         completion_receipt = False
         if raw is not None:
             r['response'] = self.artifact(raw, '.response.json')
@@ -214,6 +228,10 @@ class Recorder:
                 response = json.loads(raw)
                 completion_receipt = isinstance(response, dict) and any(isinstance(c.get('message'), dict) for c in response.get('choices', []) if isinstance(c, dict))
                 r['usage'] = response.get('usage')
+                timings = response.get('timings')
+                if isinstance(timings, dict):
+                    r['server_timings'] = {k: timings.get(k) for k in
+                                           ('prompt_n', 'prompt_ms', 'predicted_n', 'predicted_ms', 'cache_n') if k in timings}
                 r['finish_reasons'] = [c.get('finish_reason') for c in response.get('choices', [])]
             except (ValueError, TypeError, AttributeError): r['response_parse'] = 'NOT_JSON'
         r['native_completion_receipt'] = completion_receipt
@@ -222,6 +240,52 @@ class Recorder:
         for member in r['members']:
             member['delivery'] = ('SUPPLIED' if member['presence'] == 'IN_EXACT_REQUEST' else 'NOT_PRESENT_EXACT_REPRESENTATION') if error is None and completion_receipt else 'UNKNOWN'
         self.persist()
+
+def processing_summary(requests):
+    """Processing time, tokens, calls and recovery-relevant outcomes per stage.
+
+    Counts come only from request receipts: server-reported usage and timings,
+    and host wall-clock time per request. A missing value stays missing (None)
+    rather than being estimated."""
+    def add(bucket, key, value):
+        if isinstance(value, (int, float)):
+            bucket[key] = round((bucket.get(key) or 0) + value, 3)
+    total = {'calls': 0, 'responses': 0, 'failed_or_uncertain': 0, 'finish_length': 0,
+             'prompt_tokens': None, 'completion_tokens': None, 'cached_prompt_tokens': None,
+             'request_wall_seconds': None, 'server_prompt_ms': None, 'server_predicted_ms': None}
+    stages = {}
+    starts, ends = [], []
+    for r in requests:
+        st = stages.setdefault(r.get('stage') or 'UNSCOPED', {'calls': 0, 'prompt_tokens': None, 'completion_tokens': None,
+                                                              'request_wall_seconds': None, 'finish_length': 0})
+        for bucket in (total, st):
+            bucket['calls'] += 1
+            usage = r.get('usage') or {}
+            add(bucket, 'prompt_tokens', usage.get('prompt_tokens'))
+            add(bucket, 'completion_tokens', usage.get('completion_tokens'))
+            add(bucket, 'request_wall_seconds', r.get('wall_seconds'))
+            if 'length' in (r.get('finish_reasons') or []):
+                bucket['finish_length'] += 1
+        usage = r.get('usage') or {}
+        add(total, 'cached_prompt_tokens', (usage.get('prompt_tokens_details') or {}).get('cached_tokens'))
+        timings = r.get('server_timings') or {}
+        add(total, 'server_prompt_ms', timings.get('prompt_ms'))
+        add(total, 'server_predicted_ms', timings.get('predicted_ms'))
+        total['responses'] += r.get('state') == 'RESPONSE_RECEIVED'
+        total['failed_or_uncertain'] += r.get('state') == 'DISPATCH_FAILED_OR_UNCERTAIN'
+        if r.get('started_at'): starts.append(r['started_at'])
+        if r.get('finished_at'): ends.append(r['finished_at'])
+    span = None
+    if starts and ends:
+        try:
+            span = round((datetime.fromisoformat(max(ends)) - datetime.fromisoformat(min(starts))).total_seconds(), 3)
+        except ValueError:
+            span = None
+    total['inference_span_seconds'] = span
+    total['by_stage'] = stages
+    total['basis'] = 'request receipts: server usage/timings and host wall-clock; missing values are not estimated'
+    return total
+
 
 def coverage_notice(data):
     lines = ['# Host-owned evidence coverage', '', 'Availability only. Not methodological criticism or academic verification.',
@@ -310,6 +374,7 @@ def media(png, page, purpose): return _observe('media', png, page, purpose)
 def event(method, status, page=None, reason=None): return _observe('event', method, status, page, reason)
 def request_started(endpoint, raw): return _observe('request_started', endpoint, raw)
 def request_finished(ticket, raw=None, error=None): return _observe('request_finished', ticket, raw, error)
+def last_request_summary(): return _observe('last_request_summary')
 
 def current_status():
     rec = _ACTIVE.get()

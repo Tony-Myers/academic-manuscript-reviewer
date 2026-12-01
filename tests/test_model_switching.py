@@ -82,6 +82,10 @@ class Base(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(prefix='model-switch-test-')
         self.root = Path(self.tmp.name)
         self.stack = ExitStack()
+        def close_leases():
+            for lease in server._review_model_leases.values(): lease.close()
+            server._review_model_leases.clear()
+        self.addCleanup(close_leases)
         self.addCleanup(self.tmp.cleanup)
         self.addCleanup(self.stack.close)
         models = self.root / 'models'
@@ -97,7 +101,12 @@ class Base(unittest.TestCase):
             'LLAMA_SERVER_URL': URL, 'LLAMA_SERVER_MODE': 'managed',
             'QWEN_SERVICE_MANAGED': '', 'QWEN_LLM_BACKEND': 'llama-server',
             'LLAMA_MODEL_DIRS': '', 'LLAMA_SERVER_AUTOSTART': '', 'QWEN_VISION_RECORD': 'off',
+            # Discovery never reads the real Hugging Face cache or run/ here.
+            'HF_HUB_CACHE': str(self.root / 'hub'), 'HF_HOME': str(self.root / 'hf-home'),
+            'QWEN_DISCOVER_HF_CACHE': '1',
+            'QWEN_LAST_MODEL_RECORD': str(self.root / 'run' / 'last-model.json'),
         }))
+        self.stack.enter_context(patch.object(server, '_model_catalogue', ms.ModelCatalogue()))
         self.stack.enter_context(patch.object(socket.socket, 'connect', side_effect=forbidden))
         self.stack.enter_context(patch.object(subprocess, 'Popen', side_effect=forbidden))
         self.stack.enter_context(patch.object(server, 'review_jobs', {}))
@@ -111,9 +120,22 @@ class Base(unittest.TestCase):
         self.load = self.stack.enter_context(patch.object(server, 'load', side_effect=forbidden))
         self.stack.enter_context(patch.object(backend, '_LAST_LOADED_MODEL', None))
         self.stack.enter_context(patch.object(backend, '_ACTIVE_BACKEND', None))
+        # Switch permission comes from the lifecycle controller's decision. The
+        # fixtures supply its facts instead of probing processes: in managed
+        # mode, a model server with verified (guard-recorded) service ownership
+        # and no other reviewer application connected.
+        import reviewer_lifecycle as lifecycle
+        self.facts = {'url': URL, 'local': True, 'reachable': True, 'healthy': True, 'model_path': None,
+                      'owner': 'service', 'connected': {'normal': True}}
+        self.stack.enter_context(patch.object(server, '_launcher_instance', return_value='normal'))
+        self.stack.enter_context(patch.object(
+            lifecycle.Controller, 'management_facts',
+            lambda controller, requester=None: dict(self.facts, checkout=str(server.ROOT_DIR.resolve()))))
 
     def mode(self, value):
         self.stack.enter_context(patch.dict(os.environ, {'LLAMA_SERVER_MODE': value}))
+        if value == 'external':
+            self.facts['owner'] = None          # started elsewhere: ownership unverified
 
     def serve(self, routes):
         self.stack.enter_context(patch('urllib.request.urlopen', side_effect=fake_llama(routes)))
@@ -323,11 +345,11 @@ class CapabilitiesAndCompatibility(Base):
 
     def test_thinking_and_instruct_requests_are_unchanged_in_external_mode(self):
         self.mode('external')
-        self.assertEqual(self.transport(True, 'gamma-synthetic')['chat_template_kwargs'],
+        self.assertEqual(self.transport(True, 'Qwen-gamma-synthetic')['chat_template_kwargs'],
                          {'enable_thinking': True, 'reasoning_effort': 'medium'})
-        sent = self.transport(False, 'gamma-synthetic')
+        sent = self.transport(False, 'Qwen-gamma-synthetic')
         self.assertEqual(sent['chat_template_kwargs'], {'enable_thinking': False})
-        self.assertEqual(sent['model'], 'gamma-synthetic')
+        self.assertEqual(sent['model'], 'Qwen-gamma-synthetic')
 
     def test_vision_is_reported_from_the_server_not_assumed(self):
         handle = backend.LlamaServerModel('gamma-synthetic', base_url=URL)
@@ -387,10 +409,12 @@ class CapabilitiesAndCompatibility(Base):
             (folder / name).write_bytes(b'GGUF placeholder')
         self.stack.enter_context(patch.dict(os.environ, {'LLAMA_MODEL_DIRS': str(self.root / 'discovered')}))
         names = [choice['label'] for choice in server.installed_model_choices()]
-        self.assertIn('delta-synthetic.gguf', names)
-        self.assertIn('epsilon-synthetic-00001-of-00002.gguf', names)
-        self.assertNotIn('mmproj-delta-synthetic.gguf', names)
-        self.assertNotIn('epsilon-synthetic-00002-of-00002.gguf', names)
+        # Readable names: no extension, a split model is one entry with its
+        # part count, and the projector is not a model.
+        self.assertIn('delta-synthetic', names)
+        self.assertIn('epsilon-synthetic (2 parts)', names)
+        self.assertFalse(any('mmproj' in name for name in names))
+        self.assertFalse(any('00002' in name for name in names))
         spaced = self.root / 'Application Support' / 'zeta-synthetic.gguf'
         spaced.parent.mkdir()
         spaced.write_bytes(b'GGUF placeholder')

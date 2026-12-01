@@ -50,6 +50,7 @@ h3{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#333;margi
 .decision .value{font-weight:700;margin:0}
 .wording{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0}
 .flags{font-size:13px;margin:4px 0}
+.limited{margin:0 0 18px;padding:8px 10px;border:2px solid #5c3d00;font-size:13px}
 blockquote{margin:6px 0;padding:4px 10px;border-left:3px solid #1f4a1b;background:#f3f6f2;overflow-wrap:anywhere}
 blockquote.unv{border-left-color:#7a1c1c;background:#fbf2f2}
 ul{margin:4px 0;padding-left:20px}
@@ -162,7 +163,12 @@ def _detail_html(card: Dict[str, Any]) -> str:
         h.append(f'<p class="meta">{_e(presentation.EXPLANATION_QUALIFICATION)}</p><ul>'
                  + "".join(f'<li>{presentation.markdown_html(t)}</li>' for t in items) + '</ul>')
 
-    h.append('<h3>Verification record</h3>')
+    h.append(_verification_html(card))
+    return "".join(h)
+
+
+def _verification_html(card: Dict[str, Any]) -> str:
+    h = ['<h3>Verification record</h3>']
     h.append(f'<p class="meta">{_e(card.get("verification_status"))}</p><table>')
     dims = card.get("dimensions") or {}
     for key, name in (("evidence", "Evidence"), ("factual_premise", "Factual premise"),
@@ -173,6 +179,51 @@ def _detail_html(card: Dict[str, Any]) -> str:
                  f'<br><span class="meta">{_e(d.get("basis") or "")}</span></td></tr>')
     h.append('</table>')
     return "".join(h)
+
+
+def _integrated_html(card: Dict[str, Any], fields: Dict[str, Any]) -> str:
+    """Integrated cards in the interactive order; stored values verbatim."""
+    md = presentation.markdown_html
+    marker = "Concern" if fields["marker"] == "Concern" else "Check"
+    h = ['<div class="ai"><div class="tag">Reviewer consideration (AI-generated; wording unchanged)</div>'
+         f'<p><strong>{marker}:</strong> {_e(fields["question"])}</p>'
+         f'<p><strong>AI classification:</strong> {_e(fields["classification_display"])}</p></div>',
+         '<div class="ai"><div class="tag">Why it matters — AI interpretation</div>' + md(fields["why"]) + '</div>',
+         '<div class="ai"><div class="tag">What remains uncertain — AI assessment</div>'
+         + md(fields["uncertainty"]) + '</div>',
+         '<h3>Located manuscript evidence</h3>',
+         f'<p class="meta">{_e(presentation.INTEGRATED_EVIDENCE_PROVENANCE)}</p>',
+         f'<p><strong>AI account of manuscript information:</strong> {_e(fields["account"])}</p>']
+    for warning in fields["evidence_warnings"]:
+        h.append(f'<p class="meta">{_e(warning)}</p>')
+    message = presentation.authentication_message(card)
+    if message:
+        h.append(f'<p>{_e(message)}</p>')
+    for warning in presentation.material_warnings(card):
+        h.append(f'<p class="meta">{_e(warning.get("detail"))}</p>')
+    groups = card.get("evidence_groups") or {}
+    located = [p for key in ("supporting", "qualifying", "other") for p in groups.get(key) or []]
+    for p in located:
+        h.append(f'<blockquote>{_e(p.get("text"))}</blockquote><p class="meta">'
+                 f'{_e(p.get("source") or "source not recorded")} · '
+                 f'{_e(p.get("location") or "page not marked in the extracted text")}</p>')
+    if not located:
+        h.append('<p>No manuscript passage was located for this finding. An unsuccessful match does not '
+                 'show that the information is absent.</p>')
+    for p in groups.get("unverified") or []:
+        h.append(f'<p class="meta">Quotation not located in the manuscript ({_e(p.get("origin") or "origin not recorded")}; '
+                 f'{_e(p.get("note") or "not found")}):</p><blockquote class="unv">{_e(p.get("text"))}</blockquote>')
+    h.append('<h3>What the reviewer should check</h3>')
+    h.append(f'<p class="meta">{_e(presentation.CHECK_QUALIFICATION)}</p>'
+             + (md(card["reviewer_check"]) if card.get("reviewer_check") else
+                '<p class="meta">No suggested check is available in this review record.</p>'))
+    return "".join(h)
+
+
+def _integrated_detail_html(card: Dict[str, Any]) -> str:
+    return ('<h3>Detailed AI record</h3><p class="meta">The complete AI-generated item. Display labels are '
+            'clarified; the saved wording and classification are unchanged.</p><div class="ai">'
+            + presentation.markdown_html(presentation.finding_text(card)) + '</div>' + _verification_html(card))
 
 
 def render(card_set: Dict[str, Any], decisions: Dict[str, Any], meta: Dict[str, Any], mode: str) -> str:
@@ -214,15 +265,25 @@ def render(card_set: Dict[str, Any], decisions: Dict[str, Any], meta: Dict[str, 
            '<strong>Reviewer decision</strong>: the reviewer’s recorded decision and any wording of their own, '
            'kept separate from the AI text. Findings are provisional; the reviewer remains responsible for the '
            'final review.</div>']
+    limited = presentation.limited_appraisal_notice(card_set)
+    if limited:
+        out.append(f'<div class="limited">{_e(limited)}</div>')
     for c in cards:
         label = str(c.get("label") or "")
         out.append(f'<section class="pcard" id="print-{_e(label)}"><h2>{_e(label)} · {_e(c.get("kind_name"))}</h2>')
         out.append(_flags(c))
-        out.append('<div class="ai"><div class="tag">AI-generated finding (original wording, unchanged)</div>'
-                   + presentation.markdown_html(c.get("original", "")) + '</div>')
+        fields = presentation.integrated_fields(c)
+        if fields:
+            out.append(_integrated_html(c, fields))
+        else:
+            finding_label = ('AI interpretation (display labels clarified; saved wording unchanged)'
+                             if c.get('assessment_origin') == 'integrated' else
+                             'AI-generated finding (original wording, unchanged)')
+            out.append('<div class="ai"><div class="tag">' + finding_label + '</div>'
+                       + presentation.markdown_html(presentation.finding_text(c)) + '</div>')
         out.append(_decision_html(label, decisions.get(label) if source != "browser" else None))
         if mode == "detailed":
-            out.append(_detail_html(c))
+            out.append(_integrated_detail_html(c) if fields else _detail_html(c))
         out.append('</section>')
     if not cards:
         out.append('<p>No Evidence Cards are available for this review.</p>')
@@ -402,7 +463,8 @@ def markdown_document_html(md: str) -> str:
     return "".join(out)
 
 
-_MAIN_HEADINGS = ("overall synopsis", "major strengths", "directly supported concerns")
+_MAIN_HEADINGS = ("overall synopsis", "major strengths", "directly supported concerns",
+                  "concerns — evidence status given for each item")
 _AUDIT_HEADINGS = _re.compile(r"^(items by evidence|source verification record|citation check|candidate accounting"
                               r"|chunk[- ]level candidate.*|review verification.*|verification audit.*)$")
 
